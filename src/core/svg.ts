@@ -109,7 +109,7 @@ function blockElement(ch: string, g: Geo, fill: string, opacity: string): string
   // A hair of overlap hides anti-aliasing seams between neighbouring cells.
   const o = 0.35;
   const r = (rx: number, ry: number, rw: number, rh: number, extra = ''): string =>
-    `<rect x="${n(rx)}" y="${n(ry)}" width="${n(rw + o)}" height="${n(rh + o)}" fill="${fill}"${opacity}${extra}/>`;
+    `<rect x="${n(rx)}" y="${n(ry)}" width="${n(rw + o)}" height="${n(rh + o)}" fill="${fill}" shape-rendering="crispEdges"${opacity}${extra}/>`;
   if (cp === 0x2580) return r(x, y, w, h / 2);
   if (cp >= 0x2581 && cp <= 0x2588) {
     const k = cp - 0x2580;
