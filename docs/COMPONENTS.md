@@ -8,9 +8,10 @@ Conventions:
 - **Colour props** take a `ColorValue`: a theme token (`'card'`, `'textMuted'`), a hex or `rgb()` / `rgba()` literal, or a named colour. The default is shown in parentheses, as in `borderColor` (`borderInput`).
 - **Interactive components** mostly accept `autoFocus`, `tabIndex`, `id` and `disabled`; the tables below list exactly which. They work with both the mouse and the keyboard, and they show focus with the `focusRing` colour or the `selection` colour.
 - **Controlled and uncontrolled.** Pass `value` and `onChange` to control a component, or `defaultValue` to let it keep its own state. For toggles the pair is `checked` / `defaultChecked`.
+- **Motion.** Everything animated runs on the app clock and honours reduced motion (`render(el, { reducedMotion: true })`, `YTUI_REDUCED_MOTION=1` or `NO_MOTION`): it shows its end state and holds still. Timers that are not motion, such as toast auto-dismiss and tooltip delays, keep running. See [Motion hooks](#motion-hooks).
 - **Choice options** (`ChoiceOption<V>`) are strings, or objects of the form `{ value, label?, description?, icon?, disabled? }`.
 
-Contents: [Primitives](#primitives) · [Layout](#layout) · [Typography](#typography) · [Controls](#controls) · [Overlays](#overlays) · [Data](#data) · [Feedback](#feedback) · [Hooks](#hooks)
+Contents: [Primitives](#primitives) · [Layout](#layout) · [Typography](#typography) · [Controls](#controls) · [Overlays](#overlays) · [Data](#data) · [Feedback](#feedback) · [Retro](#retro) · [Mascot](#mascot) · [Hooks](#hooks) · [Motion hooks](#motion-hooks) · [Phosphor themes](#phosphor-themes)
 
 ---
 
@@ -211,12 +212,13 @@ A single-line field with a caret, word movement (Ctrl+←/→), word delete and 
 | `maxLength`, `readOnly`, `disabled`, `autoFocus`, `tabIndex`, `id` | |
 | `prefix`, `suffix` | Content inside the field. |
 | `variant` | `boxed` (the default, three rows) or `plain` (one row). |
+| `blinkCaret` | Blink the block caret. It stays solid while you type, and always under reduced motion. Default true. |
 | `width`, `flexGrow`, `onFocus`, `onBlur` | |
 | Colours | `bg` (`recessed`), `color`, `borderColor` (`borderInput`), `focusColor`, `errorColor` (`danger`), `placeholderColor`, `cursorColor`, `labelColor`. |
 
 ### `TextArea` (`TextAreaProps`)
 
-A multi-line field. Enter inserts a newline. `onSubmit` fires on Ctrl+S, and on Ctrl+Enter or Alt+Enter where the terminal reports those keys. Props are the same as `TextInput` without `mask`, `password`, `prefix`, `suffix`, `variant`, `onFocus` and `onBlur`, plus `rows` (default 4) and `showCount`.
+A multi-line field. Enter inserts a newline. `onSubmit` fires on Ctrl+S, and on Ctrl+Enter or Alt+Enter where the terminal reports those keys. Props are the same as `TextInput` without `mask`, `password`, `prefix`, `suffix`, `variant`, `onFocus` and `onBlur`, plus `rows` (default 4) and `showCount`. It keeps `blinkCaret`.
 
 ### `Checkbox` (`CheckboxProps`)
 
@@ -307,6 +309,7 @@ A dialog in a portal over a translucent scrim. It traps focus while open and ret
 | `title`, `description`, `children`, `actions`, `footerLeft` | Content slots. |
 | `size`, `width` | `size` is `sm` (40), `md` (56, the default), `lg` (76) or `full`. `width` overrides it. |
 | `closeOnEsc`, `closeOnClickOutside`, `showClose` | |
+| `powerOn` | A CRT power-on as it opens: the dialog starts as a thin strip showing its first line and unrolls to full height in about 180 ms. Focus and keys work from the first frame. Default true; instant under reduced motion. |
 | `zIndex` | Default 20. |
 | Colours | `bg` (`elevated`), `borderColor`, `scrimColor` (`scrim`), `titleColor`, `color` (`textSecondary`). |
 
@@ -320,7 +323,7 @@ Wrap the app in `<ToastProvider>`. `useToast()` returns these methods:
 | `success`, `warning`, `error` | Shortcuts that set the variant. |
 | `dismiss(id)`, `clear()` | Remove one toast, or all of them. |
 
-`ToastOptions` fields: `message`, `title`, `variant` (`default`, `success`, `warning` or `error`), `duration` (`null` keeps the toast until it is dismissed), `action: { label, onClick }`, `id`.
+`ToastOptions` fields: `message`, `title`, `variant` (`default`, `success`, `warning` or `error`), `duration` (`null` keeps the toast until it is dismissed), `action: { label, onClick }`, `id` (a toast with the same id is replaced and its timer starts over), `typed` and `voice` (override the provider's).
 
 Provider props:
 
@@ -332,6 +335,9 @@ Provider props:
 | `actionDuration` | Default 8000 ms. |
 | `max` | Default 4. |
 | `maxWidth` | Default 60. |
+| `voice` | `icon` (default, `✓ ✕ ! •`) or `system`, a terse code in place of the icon: `OK`, `ERR`, `WARN`, `INFO` (`ToastVoice`). |
+| `typed` | Type string messages out like a terminal reply. Instant under reduced motion. Default false. |
+| `typeSpeed` | Milliseconds per typed character. Default 18. |
 | `zIndex` | Default 40. |
 | Colours | `bg`, `borderColor`, `color`, `errorColor`. |
 
@@ -453,21 +459,22 @@ A virtualised list with type-ahead.
 | Prop | |
 |---|---|
 | `value`, `max` (100) | |
-| `indeterminate`, `animated`, `loopDuration` | For work of unknown length. |
+| `appearance` | `smooth` (default, solid blocks with eighth-cell edges), `ascii` (`[#####.....]`, brackets included in the width) or `blocks` (`█████░░░░░`). |
+| `indeterminate`, `animated`, `loopDuration` | For work of unknown length. Still under reduced motion. |
 | `label` | |
 | `showValue` | `percent` (default), `fraction` or `false`. |
 | `valueText` | Custom value text. |
 | `width`, `height` | |
 | `variant` | `default`, `done`, `waiting` or `danger`. |
-| Colours | `fillColor`, `trackColor` (`null` hides it), `labelColor`, `valueColor`. |
+| Colours | `fillColor`, `trackColor` (`null` hides it), `emptyColor` (`textMuted`, the empty cells and brackets of `ascii` and `blocks`), `labelColor`, `valueColor`. |
 
 ### `Spinner` (`SpinnerProps`, `SPINNERS`)
 
 | Prop | |
 |---|---|
-| `variant` | `dots` (default), `line`, `arc`, `circle`, `bounce`, `blocks`, `bar` or `pulse`. |
+| `variant` | `blocks` (default, the retro quadrant scan `▖▘▝▗`), `classic` (`\|/-\`), `scanner` (`[=   ]`), `ellipsis`, `line`, `dots`, `arc`, `circle`, `bounce`, `bar` or `pulse` (`SpinnerVariant`). |
 | `frames`, `interval` | Custom animation. |
-| `label`, `paused` | |
+| `label`, `paused` | Paused, or under reduced motion, it holds its first frame. |
 | Colours | `color`, `labelColor`. |
 
 ### `Badge`, `Tag` (`BadgeProps`, `TagProps`)
@@ -487,6 +494,7 @@ A virtualised list with type-ahead.
 | `variant` | `info` (default), `success`, `warning` or `error`. Only `error` is red. |
 | `title`, `children`, `actions` | |
 | `icon` | `null` hides the icon. |
+| `voice` | `icon` (default, `i ✓ ! ✕`) or `system`, a terse code in place of the icon: `INFO`, `OK`, `WARN`, `ERR`. |
 | `appearance` | `box` (default) or `bar`. |
 | `onClose` | Shows a `×` button. |
 | `width` | |
@@ -498,18 +506,115 @@ A virtualised list with type-ahead.
 |---|---|
 | `width`, `height` | |
 | `lines`, `gap` | Draw several text lines instead of one block. |
-| `animated` | |
+| `animated` | Pulse between two greys. Default false; still under reduced motion. |
 | Colours | `color`, `pulseColor`. |
 
 ### `EmptyState` (`EmptyStateProps`)
 
 | Prop | |
 |---|---|
-| `title` | **Required.** |
+| `title` | Default `NO DATA.` (exported as `EMPTY_STATE_TITLE`). |
 | `description`, `actions` | |
 | `align` | `left` (default) or `center`. |
-| `compact`, `width` | |
-| Colours | `titleColor`, `color`. |
+| `mascot` | Show Bit (`sm`) beside the text: `true` (sad) or a mood such as `sleeping`. Default false. Ignored when `compact`. |
+| `compact`, `width` | `compact` is one muted line. |
+| Colours | `titleColor`, `color`, `mascotColor` (`textMuted`). |
+
+---
+
+## Retro
+
+Components for the retro workstation feel. They run on the app clock, so `renderTest` drives them with `t.advance(ms)`, and under reduced motion they show their end state.
+
+### `BootSequence` (`BootSequenceProps`, `BootLine`, `DEFAULT_BOOT_LINES`)
+
+A power-on log: a title, a memory check counting up, module lines ending in `OK`, then `READY.` and a blinking cursor. Any key or a click skips it, and reduced motion skips it from the start. Once finished it renders `children`.
+
+```tsx
+<BootSequence lines={['NETWORK', { label: 'CACHE', status: 'WARM' }]}>
+  <App />
+</BootSequence>
+```
+
+| Prop | |
+|---|---|
+| `title`, `subtitle` | First lines. `title` defaults to `Y-TUI SYSTEM v0.1.0`. |
+| `memory` | Memory to count up to, in K. `false` skips the check. Default 65536. |
+| `loadingText` | Header above the module lines. `null` hides it. Default `> LOADING MODULES…`. |
+| `lines` | Module lines. Each `BootLine` is a label (status `OK`) or `{ label, status? }`, where `status: null` shows none. Default `CORE`, `LAYOUT`, `THEME`, `INPUT`, `COMPONENTS`. |
+| `readyText` | Default `READY.` |
+| `lineDelay` (110), `memoryDuration` (500), `hold` (600) | Timing in ms. `hold` is how long `READY.` stays before the sequence finishes. |
+| `width` | Width of a module line, dot leader and status included. Default 34. |
+| `skippable` | Any key or a click finishes at once. Default true. |
+| `onDone` | Called once when it finishes: played out, skipped, or at once under reduced motion. |
+| `children` | Rendered in place of the log once finished. Without children the finished log stays. |
+| Colours | `color` (inherited), `mutedColor` (`textMuted`, dot leaders), `statusColor` (inherited), `cursorColor` (inherited). |
+
+### `Typewriter` (`TypewriterProps`)
+
+Types text out one character (grapheme) at a time. Changing `text` starts over.
+
+| Prop | |
+|---|---|
+| `text` | **Required.** `\n` breaks lines. |
+| `speed` | Milliseconds per character. Default 35. |
+| `delay` | Wait before the first character, in ms. Default 0. |
+| `instant` | Show the whole text at once, as under reduced motion. Default false. |
+| `cursor` | `'typing'` (default, only while typing), `true` (a block), a `CursorShape`, or `false`. |
+| `onDone` | Called once when the whole text is shown. |
+| `bold`, `dim`, `wrap` (`wrap`) | Text style. |
+| Colours | `color` (inherited), `cursorColor` (the text colour). |
+
+### `Cursor` (`CursorProps`, `CursorShape`, `CURSOR_SHAPES`)
+
+A blinking text cursor. It is a `Text`, so it can sit at the end of a line, and it keeps its cell while off so nothing shifts.
+
+| Prop | |
+|---|---|
+| `shape` | `block` (default, `█`), `bar` (`▌`) or `underline` (`_`). |
+| `char` | A custom one-cell glyph. Overrides `shape`. |
+| `blink` | Default true. Always steady under reduced motion. |
+| `interval` | Milliseconds per on or off phase. Default 530. |
+| Colours | `color` (inherited). |
+
+### `Marquee` (`MarqueeProps`)
+
+A one-line ticker that scrolls its message right to left. Text that fits does not scroll. Under reduced motion it stays still and truncates with an ellipsis.
+
+| Prop | |
+|---|---|
+| `text`, `width` | **Required.** `width` is the visible width in cells. |
+| `speed` | Milliseconds per one-cell step. Default 120. |
+| `separator` | Between repeats. Default `   ·   `. |
+| `paused` | Stop scrolling and show the start. Default false. |
+| `bold`, `dim` | Text style. |
+| Colours | `color` (inherited). |
+
+---
+
+## Mascot
+
+### `Mascot`, `Bit` (`MascotProps`, `MascotMood`, `MascotSize`)
+
+Bit, the Y-TUI mascot: a tiny CRT workstation drawn in block glyphs. `Bit` is an alias of `Mascot`. Clicking pokes it: `onClick` fires, and Bit looks startled, then winks.
+
+```tsx
+<Mascot mood="thinking" say="> LOADING MODULES…" />
+<Bit size="sm" mood="happy" />
+```
+
+| Prop | |
+|---|---|
+| `mood` | `idle` (default, blinks now and then), `thinking` (scans its eyes), `loading` (a bar runs across its screen), `happy`, `sad`, `sleeping` (with a drifting `zZ`), `surprised` or `wink`. |
+| `size` | `sm` (4 rows), `md` (6 rows, the default) or `lg` (9 rows). |
+| `animated` | Run the blink, eye scan, loading bar, `zZ`, typed speech and cursor blink. Default true. With `false`, or under reduced motion, Bit is one still frame and speech appears at once. |
+| `say` | A line for a speech bubble, best in the system voice (`READY.`, `ERR 404: NOTHING HERE YET`). |
+| `typing` | Type the speech out (only when animated). Default true. |
+| `typeSpeed` | Milliseconds per typed character. Default 35. |
+| `cursor` | A block cursor after the speech. It blinks when animated. Default true. |
+| `bubbleWidth` | Wrap width of the speech, in columns. Default 28. |
+| `onClick` | Called after the poke reaction starts. |
+| Colours | `color` (`text`, the case), `screen` (`bg`), `faceColor` (`color`), `detailColor` (`textMuted`, the power LED and `zZ`), `bubbleColor` (`text`), `bubbleBorderColor` (`textMuted`). |
 
 ---
 
@@ -526,3 +631,30 @@ A virtualised list with type-ahead.
 | `useTheme()` | The nearest `Theme`. |
 | `useToast()` | See [ToastProvider](#toastprovider--usetoast-toastproviderprops-toastapi-toastoptions). |
 | `measureElement(el)` | `{ x, y, width, height }` from the last frame. This is a function, not a hook. |
+
+## Motion hooks
+
+Every timer and animation runs on the app clock owned by the renderer: real time under `render`, virtual time under `renderTest` (it moves only on `t.advance(ms)`). Pending timers are cancelled when the app unmounts.
+
+| Hook | Returns |
+|---|---|
+| `useAnimation({ duration, delay?, easing?, loop?, active?, fps?, onDone? })` | `{ progress, linear, elapsed, done, restart() }` (`UseAnimationOptions`, `Animation`). `progress` is eased, 0 to 1, and is computed from elapsed time. `easing` is a name (`linear` by default) or a function. `loop` repeats forever. `active: false` holds it at the start, and turning it back on restarts. `fps` defaults to 30. Under reduced motion it is at its end state from the first render and `onDone` fires once. |
+| `useInterval(callback, ms)` | Nothing. Calls `callback` every `ms`; `null` pauses. It is a timer, not an animation, so check `useReducedMotion()` yourself when it drives motion. |
+| `useTimeout(callback, ms)` | Nothing. Calls `callback` once, `ms` after mount or after `ms` changes from `null`; `null` cancels. |
+| `useReducedMotion()` | `true` when the app runs with reduced motion. |
+| `easings` | Not a hook: `linear`, `easeIn`, `easeOut`, `easeInOut` (cubic) and `steps(n)` (`Easing`, `EasingName`). |
+| `detectReducedMotion(env)` | Not a hook: the environment check `render` uses. `YTUI_REDUCED_MOTION=1` or a non-empty `NO_MOTION` turn it on; `YTUI_REDUCED_MOTION=0` forces it off. |
+
+---
+
+## Phosphor themes
+
+Opt-in monochrome CRT themes. The defaults stay YBZ black and white.
+
+| Export | |
+|---|---|
+| `phosphorAmber` | Amber phosphor (P3), `#ffb000`. |
+| `phosphorGreen` | Green phosphor (P1), `#33ff66`. |
+| `createPhosphorTheme(name, color, danger?)` | Builds a theme from `ybzDark` in which every text, surface, border, primary and focus token is a brightness tier of `color` (`#rrggbb`). `danger` keeps the YBZ red unless you pass another. |
+
+Use them like any theme: `render(<App />, { theme: phosphorGreen })` or `<ThemeProvider theme={phosphorAmber}>`.
