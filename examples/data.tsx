@@ -105,7 +105,7 @@ export default function DataExample(): ReactNode {
         </Card>
         <Card title="Pages by type" flexGrow={1}>
           <Box height={1} />
-          <BarChart
+          <BarChart compact
             barLength={22}
             data={[
               { label: 'PDF', value: 1240 },

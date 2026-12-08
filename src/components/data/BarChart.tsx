@@ -22,8 +22,13 @@ export interface BarChartProps {
   height?: number | undefined;
   /** Vertical: cells per bar. Default 3. */
   barWidth?: number | undefined;
-  /** Cells between bars (vertical) or blank rows between bars (horizontal). Default 1 / 0. */
+  /**
+   * Cells between bars (vertical) or blank rows between bars (horizontal). Default 1 for both,
+   * so horizontal bars read as separate bars instead of a staircase. `0` packs them.
+   */
   gap?: number | undefined;
+  /** Pack horizontal bars with no blank rows between them (same as `gap={0}`). Default false. */
+  compact?: boolean | undefined;
   /** Scale maximum. Default: the largest value. */
   max?: number | undefined;
   /** Print the value next to (or above) each bar. Default true. */
@@ -48,6 +53,7 @@ export function BarChart({
   height = 8,
   barWidth = 3,
   gap,
+  compact = false,
   max,
   showValues = true,
   formatValue = (n) => formatNumber(n),
@@ -69,8 +75,10 @@ export function BarChart({
 
   if (orientation === 'horizontal') {
     const labelW = Math.max(0, ...data.map((d) => stringWidth(d.label)));
+    // Every row reserves the same value column, so labels shrink alike and bars stay aligned.
+    const valueW = showValues ? Math.max(0, ...data.map((d) => stringWidth(formatValue(d.value)))) : 0;
     return (
-      <Box flexDirection="column" rowGap={gap ?? 0} flexShrink={0}>
+      <Box flexDirection="column" rowGap={gap ?? (compact ? 0 : 1)} flexShrink={0}>
         {heading}
         {data.map((d, i) => {
           const eighths = Math.round(ratio(d.value) * barLength * 8);
@@ -88,17 +96,23 @@ export function BarChart({
               onMouseEnter={() => { setHovered(i); }}
               onMouseLeave={() => { setHovered((h) => (h === i ? null : h)); }}
             >
-              <Box width={labelW} flexShrink={0}>
+              <Box width={labelW} flexShrink={1} minWidth={Math.min(labelW, 1)} overflow="hidden">
                 <Text color={isHover ? 'text' : labelColor} wrap="truncate">
                   {d.label}
                 </Text>
               </Box>
-              <Text>
-                <Text color={fill}>{'█'.repeat(full)}</Text>
-                {part > 0 ? <Text color={fill} bg={track}>{LEFT_EIGHTHS[part]}</Text> : null}
-                <Text bg={track}>{' '.repeat(Math.max(0, rest))}</Text>
-              </Text>
-              {showValues ? <Text color={isHover ? 'text' : valueColor}>{formatValue(d.value)}</Text> : null}
+              <Box flexShrink={0}>
+                <Text>
+                  <Text color={fill}>{'█'.repeat(full)}</Text>
+                  {part > 0 ? <Text color={fill} bg={track}>{LEFT_EIGHTHS[part]}</Text> : null}
+                  <Text bg={track}>{' '.repeat(Math.max(0, rest))}</Text>
+                </Text>
+              </Box>
+              {showValues ? (
+                <Box width={valueW} flexShrink={0}>
+                  <Text color={isHover ? 'text' : valueColor}>{formatValue(d.value)}</Text>
+                </Box>
+              ) : null}
             </Box>
           );
         })}

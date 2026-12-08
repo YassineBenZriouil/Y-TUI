@@ -13,11 +13,46 @@ describe('Sparkline', () => {
 
 describe('BarChart', () => {
   it('draws horizontal bars with sub-cell precision, labels and values', () => {
-    const t = renderTest(<BarChart barLength={10} data={[{ label: 'A', value: 100 }, { label: 'Bb', value: 55 }]} />, { columns: 30, rows: 2 });
+    const t = renderTest(<BarChart barLength={10} compact data={[{ label: 'A', value: 100 }, { label: 'Bb', value: 55 }]} />, { columns: 30, rows: 2 });
     const [a, b] = t.lastFrame().split('\n');
     expect(a).toBe('A  ██████████ 100');
     expect(b).toContain('Bb █████▌');
     expect(b).toContain('55');
+  });
+
+  it('separates horizontal bars with a blank row by default', () => {
+    const t = renderTest(<BarChart barLength={8} data={[{ label: 'A', value: 8 }, { label: 'B', value: 4 }, { label: 'C', value: 1 }]} />, { columns: 20, rows: 5 });
+    const f = t.lastFrame().split('\n');
+    expect(f[0]).toBe('A ████████ 8');
+    expect(f[1]).toBe('');
+    expect(f[2]).toMatch(/^B ████ {5}4$/);
+    expect(f[3]).toBe('');
+    expect(f[4]).toMatch(/^C █ {8}1$/);
+    // The gap row is not painted by the track.
+    expect(t.cell(4, 1)?.bg).toBe(t.cell(0, 1)?.bg);
+  });
+
+  it('packs bars with compact or gap={0} and honours a custom gap', () => {
+    const data = [{ label: 'A', value: 2 }, { label: 'B', value: 1 }];
+    for (const el of [<BarChart barLength={4} data={data} compact />, <BarChart barLength={4} data={data} gap={0} />]) {
+      const f = renderTest(el, { columns: 12, rows: 2 }).lastFrame().split('\n');
+      expect(f[0]).toContain('████');
+      expect(f[1]).toContain('██');
+    }
+    const wide = renderTest(<BarChart barLength={4} data={data} gap={2} />, { columns: 12, rows: 4 }).lastFrame().split('\n');
+    expect(wide[3]).toContain('██');
+  });
+
+  it('keeps eighth-cell precision with the gap', () => {
+    const t = renderTest(<BarChart barLength={4} showValues={false} data={[{ label: 'x', value: 32 }, { label: 'y', value: 13 }]} />, { columns: 10, rows: 3 });
+    expect(t.lastFrame().split('\n')[2]).toBe('y █▋');
+  });
+
+  it('truncates labels instead of wrapping bars or values when space runs out', () => {
+    const t = renderTest(<BarChart barLength={6} data={[{ label: 'Downloads', value: 1240 }, { label: 'Views', value: 620 }]} />, { columns: 16, rows: 3 });
+    const f = t.lastFrame().split('\n');
+    expect(f[0]).toMatch(/^Do… ██████ 1,240$/);
+    expect(f[2]).toMatch(/^Vi… ███ {4}620$/);
   });
 
   it('draws vertical bars with values above and labels below', () => {
