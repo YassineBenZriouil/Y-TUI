@@ -1,34 +1,265 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/hero-light.png">
+  <img alt="The YTUI component gallery running in a terminal: big block type, cards, a live counter and a sidebar" src="docs/screenshots/hero-dark.png">
+</picture>
+
 # YTUI
 
-A terminal-based user interface application built using Node.js and Blessed.
+**React for the terminal.** Build full-screen terminal apps with cards, big type, inputs, charts and overlays, and use them with the mouse and keyboard the way you would a web page.
 
-## Overview
+- **Flexbox layout** powered by Yoga: `<Box>` takes `flexDirection`, `gap`, `padding`, percentages, `position="absolute"`, scrolling and `zIndex`.
+- **Mouse and keyboard.** Click, hover, drag and wheel events, `onKeyDown`, and a `useInput` hook. Events bubble like they do in the DOM.
+- **Focus.** Tab order, `autoFocus`, `tabIndex`, focus traps for dialogs, and `focusin` / `focusout`.
+- **Portals** for modals, toasts, dropdowns and tooltips that sit above the whole app.
+- **Truecolor** with automatic fallback to 256 or 16 colours. Translucent colours blend, and text can use gradients.
+- **YBZ themes.** Black-and-white dark and light themes are built in. `createTheme` makes your own, and every colour a component paints can be overridden with a prop.
+- **40+ components** in six groups: layout, typography, controls, overlays, data and feedback.
+- **Headless testing** with `renderTest`: press keys, click cells, read frames, and export SVG screenshots.
 
-YTUI provides a text-based interface for interacting with application features directly from the command line. It leverages the Blessed library to deliver a responsive and lightweight user experience.
+## Install
 
-## Installation
-
-Clone the repository and install the dependencies:
-
-```bash
-npm install
-```
-
-## Usage
-
-To start the application:
+> Not published to npm yet. Once it is published, this is how you install it:
 
 ```bash
-node src/app.js
+npm install @ybz/ytui react
 ```
 
-## Build
+- Node.js 20 or later.
+- ESM only (`"type": "module"` or `.mjs`).
+- React 19 is a peer dependency.
+- TypeScript types are included. Use `"jsx": "react-jsx"` in `tsconfig.json`.
 
-To compile the application into a standalone executable:
+## Quick start
+
+```tsx
+// app.tsx
+import { useState } from 'react';
+import { Box, Button, Card, Heading, Paragraph, render, useApp, useInput } from '@ybz/ytui';
+
+function App() {
+  const { exit } = useApp();
+  const [count, setCount] = useState(0);
+  useInput((e) => {
+    if (e.key === 'q') exit();
+  });
+  return (
+    <Box flexDirection="column" padding={2} gap={1}>
+      <Heading size="2xl">Hello</Heading>
+      <Card title="Counter" subtitle="Click, or Tab to a button and press Enter" width={48}>
+        <Paragraph>Clicked {count} times.</Paragraph>
+        <Box gap={2}>
+          <Button variant="primary" autoFocus onClick={() => setCount((c) => c + 1)}>
+            Count
+          </Button>
+          <Button variant="ghost" onClick={() => setCount(0)}>
+            Reset
+          </Button>
+        </Box>
+      </Card>
+      <Paragraph color="textMuted">Press q to quit.</Paragraph>
+    </Box>
+  );
+}
+
+await render(<App />).waitUntilExit();
+```
+
+Run it with `npx tsx app.tsx` from a package with `"type": "module"` (the top-level `await` needs ESM), or compile it with `tsc` first. `render` takes over the terminal: it switches to the alternate screen and turns on raw mode and mouse reporting. The terminal is restored on `exit()`, Ctrl+C, a crash or a signal.
+
+## Gallery
+
+Every component is live in the gallery example (`npm run example -- gallery` in a clone of this repo).
+
+<table>
+  <tr>
+    <td width="50%"><img alt="Typography: BigText in block, slim and shade fonts, headings and body copy" src="docs/screenshots/typography.png"><br><sub><b>Typography.</b> BigText, headings, body copy, code, keys and links.</sub></td>
+    <td width="50%"><img alt="Cards: default, outlined and elevated cards, and selectable plan cards" src="docs/screenshots/cards.png"><br><sub><b>Cards.</b> Default, outlined, elevated and interactive cards.</sub></td>
+  </tr>
+  <tr>
+    <td><img alt="Controls: buttons, text fields with an error state, a select and a password field" src="docs/screenshots/controls.png"><br><sub><b>Controls.</b> Buttons, fields, select, checkbox, switch, radios and tabs.</sub></td>
+    <td><img alt="The controls section in the YBZ light theme" src="docs/screenshots/controls-light.png"><br><sub><b>Light theme.</b> The same controls in <code>ybzLight</code>.</sub></td>
+  </tr>
+  <tr>
+    <td><img alt="A modal dialog with a text field and a select over a dimmed app" src="docs/screenshots/modal.png"><br><sub><b>Modal.</b> Focus trap, scrim, Esc to close.</sub></td>
+    <td><img alt="Two toasts stacked at the bottom of the screen, one with an Undo action" src="docs/screenshots/toasts.png"><br><sub><b>Toasts and tooltips.</b> Rendered in portals above the app.</sub></td>
+  </tr>
+  <tr>
+    <td><img alt="Data dashboard: stats with big numbers and sparklines, a braille line chart and a bar chart" src="docs/screenshots/data.png"><br><sub><b>Data.</b> Stats, sparklines, line and bar charts, table and list.</sub></td>
+    <td><img alt="The data dashboard in a custom indigo and amber theme made with createTheme" src="docs/screenshots/theme-dusk.png"><br><sub><b>Custom colours.</b> A theme made with <code>createTheme</code>.</sub></td>
+  </tr>
+  <tr>
+    <td><img alt="Feedback: progress bars, spinners, badges, tags and skeletons" src="docs/screenshots/feedback.png"><br><sub><b>Feedback.</b> Progress, spinners, badges, tags, alerts and skeletons.</sub></td>
+    <td><img alt="Layout: a responsive grid, a fractional column template, a scroll view and dividers" src="docs/screenshots/layout.png"><br><sub><b>Layout.</b> Stacks, responsive grid, dividers and scroll views.</sub></td>
+  </tr>
+</table>
+
+## Components
+
+All components are exported from `@ybz/ytui`. See [docs/COMPONENTS.md](docs/COMPONENTS.md) for every prop.
+
+| Group | Components |
+|---|---|
+| [Primitives](docs/COMPONENTS.md#primitives) | `Box`, `Text`, `Newline`, `Spacer`, `Portal` |
+| [Layout](docs/COMPONENTS.md#layout) | `Stack`, `HStack`, `VStack`, `Center`, `Container`, `Grid`, `Divider`, `ScrollView` |
+| [Typography](docs/COMPONENTS.md#typography) | `BigText`, `Heading`, `Paragraph`, `Caption`, `Label`, `Code`, `Kbd`, `Link` |
+| [Controls](docs/COMPONENTS.md#controls) | `Button`, `Card`, `TextInput`, `TextArea`, `Checkbox`, `RadioGroup`, `Switch`, `SegmentedControl`, `Tabs`, `Select` |
+| [Overlays](docs/COMPONENTS.md#overlays) | `Modal` / `Dialog`, `ToastProvider` + `useToast`, `Tooltip` |
+| [Data](docs/COMPONENTS.md#data) | `Stat`, `Sparkline`, `LineChart`, `BarChart`, `Table`, `List`, `KeyValue` / `DescriptionList` |
+| [Feedback](docs/COMPONENTS.md#feedback) | `ProgressBar`, `Spinner`, `Badge`, `Tag`, `Alert` / `Callout`, `Skeleton`, `EmptyState` |
+
+Props follow web conventions: `variant`, `size`, `disabled`, `autoFocus`, `onClick`, `onChange`, and `value` / `defaultValue` (or `checked` / `defaultChecked`) for controlled and uncontrolled use.
+
+```tsx
+<TextInput label="Email" placeholder="e.g. ada@example.com" value={email} onChange={setEmail} error={invalid ? 'Enter a full address.' : undefined} />
+<Select label="Region" options={['Europe', 'Americas', 'Asia']} defaultValue="Europe" searchable />
+<Switch label="Sync on save" defaultChecked />
+<Table columns={[{ key: 'name', header: 'Name', sortable: true }, { key: 'size', header: 'Size' }]} data={files} height={10} />
+```
+
+## Theming
+
+The default theme is `ybzDark`. `ybzLight` is also built in. Pass a theme to `render`, or wrap any subtree in a `ThemeProvider`. Providers can be nested.
+
+```tsx
+import { createTheme, render, ThemeProvider, ybzDark } from '@ybz/ytui';
+
+const dusk = createTheme(ybzDark, {
+  name: 'dusk',
+  colors: { bg: '#0d1024', card: '#161a38', text: '#eef0ff', primary: '#ffb86b', focusRing: '#7ee0d2' },
+});
+
+render(<App />, { theme: dusk });
+// or theme part of the UI: <ThemeProvider theme={dusk}>…</ThemeProvider>
+```
+
+<img alt="The theme section: the active theme's colour tokens as swatches and a createTheme code sample" src="docs/screenshots/theme.png">
+
+Any colour prop accepts:
+
+- a theme token (`'card'`, `'textMuted'`, …),
+- a literal (`'#ff6fa8'`, `'#ffffff80'`, `'rgb(…)'`, `'rgba(…)'`),
+- a named colour (`'cyan'`, `'brightBlue'`, `'transparent'`).
+
+Every component also has props for the colours it paints. Override them for one instance:
+
+```tsx
+<Button variant="primary" bg="#7ee0d2" color="black">Deploy</Button>
+<Card title="Usage" bg="rgba(255,255,255,0.04)" borderColor="#353d74" titleColor="#ffb86b">…</Card>
+<BigText gradient={['#ffb86b', '#ff6fa8', '#9d8cff']}>YTUI</BigText>
+```
+
+Theme tokens: `bg`, `recessed`, `surface`, `card`, `elevated`, `border`, `borderSubtle`, `borderInput`, `hover`, `active`, `text`, `textSecondary`, `textTertiary`, `textMuted`, `textGhost`, `textDisabled`, `placeholder`, `primary`, `primaryText`, `danger`, `dangerText`, `focusRing`, `scrim`, `selection`, `selectionText`, `iconActive`, `iconInactive`. Their dark and light values are listed in [docs/CORE-CONTRACT.md](docs/CORE-CONTRACT.md#theme). In the defaults, red (`danger`) is used only for errors.
+
+Output is downsampled to the terminal's colour depth. Depth is detected from `COLORTERM`, `TERM`, `TERM_PROGRAM`, `FORCE_COLOR` and `NO_COLOR`; you can force it with `render(el, { colorDepth: '256' })`.
+
+## Events and focus
+
+```tsx
+import { Box, Text, useFocus, useInput } from '@ybz/ytui';
+
+function Row({ label, onOpen }: { label: string; onOpen: () => void }) {
+  const { isFocused, focusProps } = useFocus();
+  return (
+    <Box
+      {...focusProps}
+      onClick={onOpen} // mouse click, or Enter / Space while focused
+      onKeyDown={(e) => {
+        if (e.key === 'delete') e.stopPropagation();
+      }}
+      bg={isFocused ? 'selection' : undefined}
+      paddingX={1}
+    >
+      <Text>{label}</Text>
+    </Box>
+  );
+}
+
+function Shortcuts({ openPalette }: { openPalette: () => void }) {
+  // App-wide shortcuts, whatever is focused.
+  useInput((e) => {
+    if (e.ctrl && e.key === 'k') openPalette();
+  });
+  return null;
+}
+```
+
+- Key events go to the focused element's `onKeyDown` first and bubble up. Then `useInput` handlers run, newest first. Last come the default actions: Tab and Shift+Tab move focus, and Enter or Space clicks.
+- Mouse handlers: `onClick`, `onMouseDown`, `onMouseUp`, `onMouseMove`, `onMouseEnter`, `onMouseLeave`, `onWheel`. The `useHover()` hook covers the common hover case.
+- Focus: `focusable`, `tabIndex`, `autoFocus` and `disabled` on any `Box`, plus `useFocusManager()` for `focusNext()` and `focus(id)`. `onFocus`, `onBlur`, `onFocusIn` and `onFocusOut` work as in the DOM.
+- `trapFocus` on a `Box` keeps Tab inside it. While a trap is open, `useInput` handlers behind it are muted, which is what `Modal` relies on. Pass `{ global: true }` to keep a handler active anyway.
+- `useTerminalSize()` re-renders on resize, and `measureElement(ref.current)` returns a box's last layout.
+
+**Hyperlinks.** `<Text href="https://ybz.vercel.app">` and `<Link href>` write OSC 8 links. The terminal opens them on Cmd+click or Ctrl+click. Links are only written where the terminal supports them (iTerm2, WezTerm, VS Code, Ghostty, kitty, Alacritty, Windows Terminal and others). `FORCE_HYPERLINK=1` or `0` overrides the check.
+
+**Console capture.** While the app runs, `console.log`, `info`, `debug`, `warn` and `error` are captured, so they don't break the screen. The output is printed after the terminal is restored. Turn this off with `render(el, { patchConsole: false })`.
+
+## Testing
+
+`@ybz/ytui/testing` renders into memory with no terminal. Every interaction goes through the real input parser and returns once the frame is painted.
+
+```tsx
+import { expect, test } from 'vitest';
+import { Button } from '@ybz/ytui';
+import { renderTest } from '@ybz/ytui/testing';
+
+test('counts clicks', () => {
+  let clicks = 0;
+  const t = renderTest(<Button onClick={() => { clicks += 1; }}>Save</Button>, { columns: 40, rows: 5 });
+  const { x, y } = t.find('Save')!;
+  t.click(x, y);
+  t.press('tab', 'enter');
+  expect(clicks).toBe(2);
+  expect(t.lastFrame()).toContain('Save');
+  t.unmount();
+});
+```
+
+`renderTest` returns an instance with these methods:
+
+| Methods | What they do |
+|---|---|
+| `lastFrame()`, `cell(x, y)`, `find(text)` | Read the frame as text, inspect one cell's characters and colours, locate text. |
+| `press(...keys)`, `type(text)`, `paste(text)` | Send keyboard input. |
+| `click(x, y)`, `hover(x, y)`, `wheel(x, y, dy)` | Send mouse input. |
+| `resize(cols, rows)`, `focused()`, `await flush()` | Resize the terminal, get the focused element, wait for timers. |
+| `toSVG({ title })` | Returns a screenshot as an SVG string with a themed window frame. Every image in this README was made this way. |
+
+## Examples
+
+Clone the repo, run `npm install`, then:
 
 ```bash
-npm run build-YTUI
+npm run example -- gallery      # every component, live (1-9 sections, t theme, q quit)
+npm run example -- hello        # a card, a counter and a modal
+npm run example -- typography   # big block type and text styles
+npm run example -- layout       # stacks, grid, dividers, scroll view
+npm run example -- controls     # buttons, fields and choice controls on tabs
+npm run example -- overlays     # modal, toasts, tooltips
+npm run example -- data         # stats, charts, sortable table, virtual list
+npm run example -- feedback     # progress, spinners, badges, alerts, skeletons
+
+# Render to an SVG instead of the terminal:
+npm run example -- gallery --svg out.svg --columns 120 --rows 40 [--light] [--press 7,t]
 ```
+
+## Development
+
+```bash
+npm run build         # compile src to dist
+npm run typecheck     # tsc --noEmit over src, tests, examples and scripts
+npm run lint          # eslint, type-aware, zero warnings
+npm test              # vitest
+npm run screenshots   # regenerate docs/screenshots from the gallery (headless)
+```
+
+`npm run screenshots` renders the gallery with `renderTest`. It turns each SVG into a 2x PNG with Playwright's `chrome-headless-shell`, so no window is ever opened. If the shell is missing, install it once with `npx playwright install chromium-headless-shell`.
+
+The frozen core API is documented in [docs/CORE-CONTRACT.md](docs/CORE-CONTRACT.md).
+
+## Credits
+
+Made by [ybz.vercel.app](https://ybz.vercel.app).
 
 ## License
 

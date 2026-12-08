@@ -40,7 +40,8 @@
     "lint": "eslint --max-warnings 0 .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "example": "tsx scripts/example.tsx"
+    "example": "tsx scripts/example.tsx",
+    "screenshots": "tsx scripts/screenshots.ts"
   },
   "peerDependencies": {
     "@types/react": "^19.3.0",
