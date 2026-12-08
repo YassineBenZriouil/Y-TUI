@@ -53,3 +53,6 @@ export * from './components/controls/index.js';
 export * from './components/overlays/index.js';
 export * from './components/data/index.js';
 export * from './components/feedback/index.js';
+export * from './components/retro/index.js';
+export * from './components/mascot/index.js';
+export * from './theme/phosphor.js';
