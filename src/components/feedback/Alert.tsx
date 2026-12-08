@@ -12,8 +12,13 @@ export interface AlertProps {
   title?: ReactNode | undefined;
   /** Body text or content. */
   children?: ReactNode;
-  /** Icon glyph; `null` hides it. Default per variant: i ✓ ! ✕. */
+  /** Icon glyph; `null` hides it. Default per variant: i ✓ ! ✕ (or the system code with `voice="system"`). */
   icon?: string | null | undefined;
+  /**
+   * How the tone is marked: `icon` (default) or `system`, a terse retro
+   * status code in place of the icon: `INFO`, `OK`, `WARN`, `ERR`.
+   */
+  voice?: 'icon' | 'system' | undefined;
   /** `box` (rounded border) or `bar` (a heavy left rule). Default `box`. */
   appearance?: 'box' | 'bar' | undefined;
   /** Buttons or links under the text. */
@@ -27,6 +32,8 @@ export interface AlertProps {
   titleColor?: ColorValue | undefined;
   color?: ColorValue | undefined;
 }
+
+const CODES: Record<AlertVariant, string> = { info: 'INFO', success: 'OK', warning: 'WARN', error: 'ERR' };
 
 const LOOK: Record<AlertVariant, { icon: string; edge: ColorValue; iconColor: ColorValue; title: ColorValue }> = {
   info: { icon: 'i', edge: 'borderInput', iconColor: 'textSecondary', title: 'text' },
@@ -51,6 +58,7 @@ export function Alert({
   title,
   children,
   icon,
+  voice = 'icon',
   appearance = 'box',
   actions,
   onClose,
@@ -62,7 +70,7 @@ export function Alert({
   color = 'textMuted',
 }: AlertProps): ReactNode {
   const look = LOOK[variant];
-  const glyph = icon === undefined ? look.icon : icon;
+  const glyph = icon === undefined ? (voice === 'system' ? CODES[variant].padEnd(4) : look.icon) : icon;
   const edge = borderColor ?? look.edge;
   const bar = appearance === 'bar';
   return (

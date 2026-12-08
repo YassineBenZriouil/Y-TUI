@@ -68,4 +68,33 @@ describe('TextInput', () => {
     t.type('X');
     expect(onChange).toHaveBeenLastCalledWith('heXllo');
   });
+
+  it('blinks a block caret on the app clock, solid while typing and under reduced motion', () => {
+    const t = renderTest(<TextInput autoFocus defaultValue="ab" />, { columns: 20, rows: 3 });
+    const p = at(t, 'ab');
+    const bg = (): string | null => cellAt(t, p.x + 2, p.y).bg;
+    expect(bg()).toBe('#ffffff');
+    t.advance(530);
+    expect(bg()).toBe('#ffffff');
+    t.advance(530);
+    expect(bg()).not.toBe('#ffffff');
+    t.advance(530);
+    expect(bg()).toBe('#ffffff');
+    t.advance(530);
+    // Typing shows it again at once and holds it for a full phase.
+    t.type('c');
+    expect(cellAt(t, p.x + 3, p.y).bg).toBe('#ffffff');
+    t.advance(530);
+    expect(cellAt(t, p.x + 3, p.y).bg).toBe('#ffffff');
+
+    const r = renderTest(<TextInput autoFocus defaultValue="ab" />, { columns: 20, rows: 3, reducedMotion: true });
+    const off = renderTest(<TextInput autoFocus defaultValue="ab" blinkCaret={false} />, { columns: 20, rows: 3 });
+    for (const x of [r, off]) {
+      const q = at(x, 'ab');
+      for (let i = 0; i < 4; i++) {
+        x.advance(530);
+        expect(cellAt(x, q.x + 2, q.y).bg).toBe('#ffffff');
+      }
+    }
+  });
 });

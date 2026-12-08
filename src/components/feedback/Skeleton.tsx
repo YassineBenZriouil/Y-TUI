@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Box } from '../../primitives/Box.js';
+import { useInterval, useReducedMotion } from '../../hooks/motion.js';
 import type { ColorValue } from '../../theme/theme.js';
 
 export interface SkeletonProps {
@@ -11,7 +12,7 @@ export interface SkeletonProps {
   lines?: number | undefined;
   /** Blank rows between lines. Default 1. */
   gap?: number | undefined;
-  /** Gently pulse between two greys. Default false (YBZ: motion only when it helps). */
+  /** Gently pulse between two greys. Default false (YBZ: motion only when it helps). Still under reduced motion. */
   animated?: boolean | undefined;
   color?: ColorValue | undefined;
   /** The second pulse colour. */
@@ -20,17 +21,15 @@ export interface SkeletonProps {
 
 /** Placeholder blocks shown where content is about to load. */
 export function Skeleton({ width = '100%', height = 1, lines, gap = 1, animated = false, color = 'active', pulseColor = 'hover' }: SkeletonProps): ReactNode {
+  const reduced = useReducedMotion();
   const [on, setOn] = useState(false);
-  useEffect(() => {
-    if (!animated) return undefined;
-    const timer = setInterval(() => {
+  useInterval(
+    () => {
       setOn((v) => !v);
-    }, 700);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [animated]);
-  const bg = on ? pulseColor : color;
+    },
+    animated && !reduced ? 700 : null,
+  );
+  const bg = on && animated && !reduced ? pulseColor : color;
   if (lines === undefined) return <Box width={width} height={height} flexShrink={0} bg={bg} />;
   return (
     <Box flexDirection="column" width={width} rowGap={gap} flexShrink={0}>

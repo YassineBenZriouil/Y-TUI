@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Bit, Box, Mascot, ybzLight, type MascotMood } from '../../../src/index.js';
 import { renderTest } from '../../../src/testing/index.js';
 
@@ -6,13 +6,6 @@ const MOODS: MascotMood[] = ['idle', 'thinking', 'loading', 'happy', 'sad', 'sle
 const BLOCKS = /^[▀-▟ ]*$/u;
 
 describe('Mascot', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('draws three sizes in block glyphs only', () => {
     for (const [size, rows, cols] of [['sm', 4, 12], ['md', 6, 16], ['lg', 9, 24]] as const) {
       const t = renderTest(<Mascot size={size} animated={false} />, { columns: 40, rows: 12 });
@@ -69,9 +62,7 @@ describe('Mascot', () => {
     const open = t.lastFrame();
     const seen = new Set<string>();
     for (let i = 0; i < 30; i += 1) {
-      t.act(() => {
-        vi.advanceTimersByTime(150);
-      });
+      t.advance(150);
       seen.add(t.lastFrame());
     }
     expect(seen.size).toBe(2);
@@ -80,9 +71,7 @@ describe('Mascot', () => {
 
     const still = renderTest(<Mascot animated={false} />, { columns: 20, rows: 6 });
     const a = still.lastFrame();
-    still.act(() => {
-      vi.advanceTimersByTime(10_000);
-    });
+    still.advance(10_000);
     expect(still.lastFrame()).toBe(a);
     still.unmount();
   });
@@ -93,9 +82,7 @@ describe('Mascot', () => {
         const t = renderTest(<Mascot mood={mood} />, { columns: 20, rows: 6 });
         const frames = [t.lastFrame()];
         for (let i = 0; i < 8; i += 1) {
-          t.act(() => {
-            vi.advanceTimersByTime(150);
-          });
+          t.advance(150);
           frames.push(t.lastFrame());
         }
         t.unmount();
@@ -116,9 +103,7 @@ describe('Mascot', () => {
     const live = renderTest(<Mascot mood="sleeping" />, { columns: 30, rows: 6 });
     const seen = new Set<string>();
     for (let i = 0; i < 20; i += 1) {
-      live.act(() => {
-        vi.advanceTimersByTime(150);
-      });
+      live.advance(150);
       seen.add(live.lastFrame());
     }
     expect(seen.size).toBeGreaterThan(2);
@@ -128,14 +113,10 @@ describe('Mascot', () => {
   it('types its speech out, then shows it whole; reduced motion shows it at once', () => {
     const t = renderTest(<Mascot say="READY." />, { columns: 50, rows: 6 });
     expect(t.lastFrame()).not.toContain('READY.');
-    t.act(() => {
-      vi.advanceTimersByTime(35 * 3);
-    });
+    t.advance(35 * 3);
     expect(t.lastFrame()).toContain('REA');
     expect(t.lastFrame()).not.toContain('READY.');
-    t.act(() => {
-      vi.advanceTimersByTime(35 * 10);
-    });
+    t.advance(35 * 10);
     expect(t.lastFrame()).toContain('READY.');
     expect(t.lastFrame()).toMatch(/╭─+╮/);
     t.unmount();
@@ -165,15 +146,23 @@ describe('Mascot', () => {
     t.click(5, 2);
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(t.lastFrame()).toBe(startled);
-    t.act(() => {
-      vi.advanceTimersByTime(450);
-    });
+    t.advance(450);
     expect(t.lastFrame()).not.toBe(startled);
-    t.act(() => {
-      vi.advanceTimersByTime(700);
-    });
+    t.advance(700);
     expect(t.lastFrame()).toBe(before);
     t.unmount();
+  });
+
+  it('holds a still frame under reduced motion, like animated={false}', () => {
+    for (const mood of ['idle', 'thinking', 'loading', 'sleeping'] as const) {
+      const still = renderTest(<Mascot mood={mood} say="READY." animated={false} />, { columns: 50, rows: 6 });
+      const reduced = renderTest(<Mascot mood={mood} say="READY." />, { columns: 50, rows: 6, reducedMotion: true });
+      expect(reduced.lastFrame()).toBe(still.lastFrame());
+      reduced.advance(5000);
+      expect(reduced.lastFrame()).toBe(still.lastFrame());
+      still.unmount();
+      reduced.unmount();
+    }
   });
 
   it('exports Bit as an alias', () => {

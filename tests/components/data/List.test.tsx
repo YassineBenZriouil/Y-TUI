@@ -111,6 +111,25 @@ describe('List', () => {
     const t = renderTest(<List items={[]} height={2} emptyText="No matches" />, { columns: 20, rows: 2 });
     expect(t.lastFrame()).toContain('No matches');
   });
+
+  it('type-ahead and double click windows close on the app clock', () => {
+    const u = renderTest(<List items={['Cab', 'Cherry', 'Chive', 'Hops']} height={4} autoFocus />, { columns: 20, rows: 4 });
+    u.press('c', 'h');
+    expect(u.lastFrame()).toContain('› Cherry');
+    u.advance(700);
+    u.press('h');
+    expect(u.lastFrame()).toContain('› Hops');
+
+    const activated: string[] = [];
+    const t = renderTest(<List items={fruits} height={7} autoFocus onActivate={(f) => activated.push(f)} />, { columns: 20, rows: 7 });
+    t.click(4, 3);
+    t.advance(400);
+    t.click(4, 3);
+    expect(activated).toEqual([]);
+    t.advance(100);
+    t.click(4, 3);
+    expect(activated).toEqual(['Date']);
+  });
 });
 
 import { Text } from '../../../src/index.js';

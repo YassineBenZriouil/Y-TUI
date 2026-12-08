@@ -8,7 +8,7 @@ import type { KeyEvent, MouseEvent } from '../../core/events.js';
 import type { DimensionAuto } from '../../core/styles.js';
 import type { YElement } from '../../core/dom.js';
 import { graphemes, stringWidth } from '../../core/width.js';
-import { useControllableState } from './internal.js';
+import { useCaretBlink, useControllableState } from './internal.js';
 import { applyEditKey, insertText } from './editing.js';
 import { FieldFrame, hasError } from './field.js';
 
@@ -66,6 +66,8 @@ export interface TextInputProps {
   placeholderColor?: ColorValue | undefined;
   /** Caret colour (`focusRing`); the character under it is drawn in the ground colour. */
   cursorColor?: ColorValue | undefined;
+  /** Blink the block caret (on the app clock, solid while typing). Default true; always solid under reduced motion. */
+  blinkCaret?: boolean | undefined;
   /** Label colour (`textMuted`). */
   labelColor?: ColorValue | undefined;
 }
@@ -186,13 +188,16 @@ export function TextInput(props: TextInputProps): ReactNode {
   const caret = props.cursorColor ?? 'focusRing';
   const caretText = props.bg ?? (variant === 'boxed' ? 'recessed' : 'bg');
   const showCaret = isFocused && !disabled;
+  // A blinking block caret on the app clock; solid while typing and under reduced motion.
+  const caretOn = useCaretBlink(showCaret, `${value}\u0000${cursor}`, props.blinkCaret ?? true);
+  const caretStyle = caretOn ? { bg: caret, color: caretText } : {};
 
   let content: ReactNode;
   if (g.length === 0 && placeholder !== undefined && placeholder !== '') {
     const pg = graphemes(placeholder);
     content = showCaret ? (
       <Text color={props.placeholderColor ?? 'placeholder'}>
-        <Text bg={caret} color={caretText}>
+        <Text {...caretStyle}>
           {pg[0] ?? ' '}
         </Text>
         {pg.slice(1).join('')}
@@ -209,7 +214,7 @@ export function TextInput(props: TextInputProps): ReactNode {
       <Text color={fg}>
         {showCaret ? before : visible.join('')}
         {showCaret ? (
-          <Text bg={caret} color={caretText}>
+          <Text {...caretStyle}>
             {at ?? ' '}
           </Text>
         ) : null}

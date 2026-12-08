@@ -3,6 +3,7 @@ import { Box } from '../../primitives/Box.js';
 import { Text } from '../../primitives/Text.js';
 import { Portal } from '../../primitives/Portal.js';
 import { useHover, useInput, useTerminalSize } from '../../hooks/hooks.js';
+import { useAnimation } from '../../hooks/motion.js';
 import { useTheme } from '../../theme/ThemeProvider.js';
 import type { ColorValue } from '../../theme/theme.js';
 import type { Dimension } from '../../core/styles.js';
@@ -34,6 +35,13 @@ export interface ModalProps {
   closeOnClickOutside?: boolean | undefined;
   /** Show the `×` button in the header (mouse only; Esc for keyboard). Default true when `onClose` is set. */
   showClose?: boolean | undefined;
+  /**
+   * A quick CRT power-on as it opens: the dialog starts as a thin strip
+   * showing its first line and unrolls to full height in about 180 ms. Focus
+   * and keys work from the first frame. Default true; instant under reduced
+   * motion.
+   */
+  powerOn?: boolean | undefined;
   /** Portal stacking order. Default 20. */
   zIndex?: number | undefined;
   /** Dialog ground (`elevated`). */
@@ -46,6 +54,11 @@ export interface ModalProps {
   /** Default text colour of the body (`textSecondary`). */
   color?: ColorValue | undefined;
 }
+
+/** Length of the power-on entrance, in ms. */
+const POWER_ON_MS = 180;
+/** Rows of the collapsed strip: border, padding, the first line, padding, border. */
+const STRIP_ROWS = 5;
 
 const WIDTHS: Record<Exclude<ModalSize, 'full'>, number> = { sm: 40, md: 56, lg: 76 };
 
@@ -72,7 +85,7 @@ function CloseButton({ onClose }: { onClose: () => void }): ReactNode {
  * ```
  */
 export function Modal(props: ModalProps): ReactNode {
-  const { open = true, onClose, title, description, children, actions, footerLeft, size = 'md', closeOnEsc = true, closeOnClickOutside = true } = props;
+  const { open = true, onClose, title, description, children, actions, footerLeft, size = 'md', closeOnEsc = true, closeOnClickOutside = true, powerOn = true } = props;
   const theme = useTheme();
   const term = useTerminalSize();
   useInput(
@@ -85,12 +98,17 @@ export function Modal(props: ModalProps): ReactNode {
     },
     { isActive: open },
   );
+  // Restarts whenever the modal opens (mount, or `open` turning true). Under reduced motion it is done at once.
+  const entrance = useAnimation({ duration: POWER_ON_MS, easing: 'easeIn', active: open && powerOn, fps: 60 });
   if (!open) return null;
 
   const width: Dimension = props.width ?? (size === 'full' ? Math.max(10, term.columns - 4) : Math.min(WIDTHS[size], Math.max(10, term.columns - 4)));
   const closeButton = (props.showClose ?? true) && onClose !== undefined ? onClose : null;
   const hasHeader = title !== undefined || description !== undefined || closeButton !== null;
   const hasFooter = actions !== undefined || footerLeft !== undefined;
+  const cap = Math.max(5, term.rows - 2);
+  // While powering on, the height cap grows from a one-line strip to the usual cap.
+  const maxHeight = powerOn && !entrance.done ? Math.min(cap, STRIP_ROWS + Math.round((cap - STRIP_ROWS) * entrance.progress)) : cap;
 
   return (
     <Portal zIndex={props.zIndex ?? Z.modal}>
@@ -111,8 +129,8 @@ export function Modal(props: ModalProps): ReactNode {
           trapFocus
           flexDirection="column"
           width={width}
-          maxHeight={Math.max(5, term.rows - 2)}
-          {...(size === 'full' ? { height: Math.max(5, term.rows - 2) } : {})}
+          maxHeight={maxHeight}
+          {...(size === 'full' ? { height: maxHeight } : {})}
           overflow="hidden"
           borderStyle={theme.borderStyle}
           borderColor={props.borderColor ?? 'borderInput'}

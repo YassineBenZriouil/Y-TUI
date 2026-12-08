@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Alert,
   Badge,
@@ -12,10 +12,11 @@ import {
   Text,
   useApp,
   useInput,
+  useInterval,
   type SpinnerVariant,
 } from '../src/index.js';
 
-const spinners: SpinnerVariant[] = ['dots', 'line', 'arc', 'circle', 'bounce', 'blocks', 'bar', 'pulse'];
+const spinners: SpinnerVariant[] = ['blocks', 'classic', 'scanner', 'ellipsis', 'dots', 'arc', 'circle', 'bar', 'pulse'];
 
 function Section({ title, children }: { title: string; children: ReactNode }): ReactNode {
   return (
@@ -34,14 +35,9 @@ export default function FeedbackExample(): ReactNode {
   const [pages, setPages] = useState(37);
   const [tags, setTags] = useState(['typescript', 'terminal', 'react', 'ybz']);
   const [showAlert, setShowAlert] = useState(true);
-  useEffect(() => {
-    const t = setInterval(() => {
-      setPages((p) => (p >= 120 ? 0 : p + 1));
-    }, 120);
-    return () => {
-      clearInterval(t);
-    };
-  }, []);
+  useInterval(() => {
+    setPages((p) => (p >= 120 ? 0 : p + 1));
+  }, 120);
   useInput((e) => {
     if (e.key === 'q') exit();
   });
@@ -51,6 +47,8 @@ export default function FeedbackExample(): ReactNode {
         <Section title="Progress">
           <ProgressBar label="Recognising text · page 2 of 2" value={pages} max={120} showValue="fraction" />
           <ProgressBar value={67.3} />
+          <ProgressBar value={42} appearance="ascii" />
+          <ProgressBar value={58} appearance="blocks" />
           <ProgressBar label="Done" value={100} variant="done" />
           <ProgressBar label="Upload failed at 41%" value={41} variant="danger" valueText="Failed" />
           <ProgressBar label="Loading rates…" indeterminate />
@@ -100,15 +98,7 @@ export default function FeedbackExample(): ReactNode {
               <Skeleton lines={3} />
             </Box>
           </Box>
-          <EmptyState
-            title="No documents yet"
-            description="Drop images or PDFs on Import to start."
-            actions={
-              <Box borderStyle="rounded" borderColor="borderInput" paddingX={2}>
-                <Text>Import files</Text>
-              </Box>
-            }
-          />
+          <EmptyState title="ERR 404: NOTHING HERE YET" description="Drop images or PDFs on Import to start." mascot="sleeping" />
         </Section>
       </Box>
       <Box columnGap={2}>
@@ -118,7 +108,7 @@ export default function FeedbackExample(): ReactNode {
               The scan is too blurry. Rescan it at 300 dpi or higher.
             </Alert>
           ) : null}
-          <Alert title="Sync paused">Changes are saved locally and upload when you are back online.</Alert>
+          <Alert voice="system" title="Sync paused">Changes are saved locally and upload when you are back online.</Alert>
         </Box>
         <Box flexDirection="column" flexGrow={1} flexBasis={0} rowGap={1}>
           <Callout variant="warning" title="Large file">

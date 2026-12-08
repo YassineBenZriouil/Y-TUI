@@ -8,7 +8,7 @@ import type { KeyEvent, MouseEvent, WheelEvent } from '../../core/events.js';
 import type { DimensionAuto } from '../../core/styles.js';
 import type { YElement } from '../../core/dom.js';
 import { graphemes, stringWidth } from '../../core/width.js';
-import { useControllableState } from './internal.js';
+import { useCaretBlink, useControllableState } from './internal.js';
 import { applyEditKey, insertText } from './editing.js';
 import { FieldFrame, hasError } from './field.js';
 
@@ -41,6 +41,8 @@ export interface TextAreaProps {
   errorColor?: ColorValue | undefined;
   placeholderColor?: ColorValue | undefined;
   cursorColor?: ColorValue | undefined;
+  /** Blink the block caret (on the app clock, solid while typing). Default true; always solid under reduced motion. */
+  blinkCaret?: boolean | undefined;
   labelColor?: ColorValue | undefined;
 }
 
@@ -211,6 +213,9 @@ export function TextArea(props: TextAreaProps): ReactNode {
   const caret = props.cursorColor ?? 'focusRing';
   const caretText = props.bg ?? 'recessed';
   const showCaret = isFocused && !disabled;
+  // A blinking block caret on the app clock; solid while typing and under reduced motion.
+  const caretOn = useCaretBlink(showCaret, `${value}\u0000${cursor}`, props.blinkCaret ?? true);
+  const caretStyle = caretOn ? { bg: caret, color: caretText } : {};
 
   const lines: ReactNode[] = [];
   if (g.length === 0 && placeholder !== undefined && placeholder !== '') {
@@ -218,7 +223,7 @@ export function TextArea(props: TextAreaProps): ReactNode {
     lines.push(
       <Text key="p" color={props.placeholderColor ?? 'placeholder'}>
         {showCaret ? (
-          <Text bg={caret} color={caretText}>
+          <Text {...caretStyle}>
             {pg[0] ?? ' '}
           </Text>
         ) : (
@@ -236,7 +241,7 @@ export function TextArea(props: TextAreaProps): ReactNode {
         lines.push(
           <Text key={r} color={fg}>
             {text.slice(0, rel).join('')}
-            <Text bg={caret} color={caretText}>
+            <Text {...caretStyle}>
               {text[rel] ?? ' '}
             </Text>
             {text.slice(rel + 1).join('')}

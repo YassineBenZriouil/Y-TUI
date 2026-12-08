@@ -2,8 +2,9 @@
  * Shared helpers for the controls and overlays groups. Not part of the public
  * API: nothing here is re-exported from an `index.ts`.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { mix } from '../../core/color.js';
+import { useInterval, useReducedMotion, useTimeout } from '../../hooks/motion.js';
 import { graphemes, stringWidth } from '../../core/width.js';
 import { resolveColor, type ColorValue, type Theme } from '../../theme/theme.js';
 
@@ -43,22 +44,65 @@ export function blendColor(theme: Theme, base: ColorValue, top: ColorValue, amou
   return `#${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`;
 }
 
-/** Spinner frames (braille, one cell each). */
-export const SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const;
+/** Spinner frames of busy buttons: the retro quadrant scan (one cell each). */
+export const SPINNER_FRAMES = ['▖', '▘', '▝', '▗'] as const;
 
-/** Frame index of a spinner that advances every `interval` ms while `active`. */
-export function useSpinner(active: boolean, interval = 80): string {
+/**
+ * Current frame of a spinner that advances every `interval` ms on the app
+ * clock while `active`. Holds the first frame under reduced motion.
+ */
+export function useSpinner(active: boolean, interval = 120): string {
+  const reduced = useReducedMotion();
   const [frame, setFrame] = useState(0);
-  useEffect(() => {
-    if (!active) return undefined;
-    const id = setInterval(() => {
+  useInterval(
+    () => {
       setFrame((f) => (f + 1) % SPINNER_FRAMES.length);
-    }, interval);
-    return () => {
-      clearInterval(id);
-    };
-  }, [active, interval]);
-  return SPINNER_FRAMES[frame] as string;
+    },
+    active && !reduced ? interval : null,
+  );
+  return SPINNER_FRAMES[frame % SPINNER_FRAMES.length] as string;
+}
+
+/**
+ * A renderless one-shot timer on the app clock. Give it a `key` that changes
+ * whenever the countdown should start over (a hook timer only restarts when
+ * its delay changes); `ms` of `null` disarms it.
+ *
+ * ```tsx
+ * <Timeout key={revision} ms={3000} onFire={dismiss} />
+ * ```
+ */
+export function Timeout({ ms, onFire }: { ms: number | null; onFire: () => void }): null {
+  useTimeout(onFire, ms);
+  return null;
+}
+
+/**
+ * Whether a text caret is drawn (inverse) right now. It blinks on the app
+ * clock while `active`, and stays solid while the user is typing: every
+ * change of `activity` (value and caret position) shows it again and holds it
+ * for at least one full phase. Steady under reduced motion or with `blink`
+ * off.
+ */
+export function useCaretBlink(active: boolean, activity: string, blink = true, interval = 530): boolean {
+  const reduced = useReducedMotion();
+  const run = active && blink && !reduced;
+  const [tick, setTick] = useState(0);
+  const [mark, setMark] = useState({ activity, tick: 0 });
+  let since = tick - mark.tick;
+  if (mark.activity !== activity) {
+    // Typing (or moving the caret): show it now, count from here.
+    setMark({ activity, tick });
+    since = 0;
+  }
+  useInterval(
+    () => {
+      setTick((t) => t + 1);
+    },
+    run ? Math.max(1, interval) : null,
+  );
+  if (!run) return true;
+  return since === 0 || since % 2 === 1;
 }
 
 /** Text clipped to `width` cells (no ellipsis). */

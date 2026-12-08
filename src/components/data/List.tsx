@@ -6,6 +6,7 @@ import { Box } from '../../primitives/Box.js';
 import { Text } from '../../primitives/Text.js';
 import type { ColorValue } from '../../theme/theme.js';
 import { clamp, scrollIntoView, scrollbarThumb, useControllable } from './internal.js';
+import { Timeout } from '../controls/internal.js';
 
 export type ListKey = string | number;
 
@@ -149,8 +150,12 @@ export function List<T>(props: ListProps<T>): ReactNode {
   const [top, setTop] = useState(0);
   const [hovered, setHovered] = useState<number | null>(null);
   const anchor = useRef<number | null>(null);
-  const lastClick = useRef<{ index: number; time: number }>({ index: -1, time: 0 });
-  const typed = useRef<{ text: string; time: number }>({ text: '', time: 0 });
+  // Double-click and type-ahead windows run on the app clock: each click or
+  // key bumps a revision that restarts a keyed <Timeout>, which closes the window.
+  const lastClick = useRef(-1);
+  const [clickRev, setClickRev] = useState(0);
+  const typed = useRef('');
+  const [typedRev, setTypedRev] = useState(0);
 
   const maxTop = Math.max(0, count - viewport);
   const shownTop = clamp(top, 0, maxTop);
@@ -239,9 +244,9 @@ export function List<T>(props: ListProps<T>): ReactNode {
       return;
     }
     if (typeAhead && e.printable && !e.ctrl && !e.meta && e.text.trim() !== '') {
-      const now = Date.now();
-      const text = (now - typed.current.time < 700 ? typed.current.text : '') + e.text.toLowerCase();
-      typed.current = { text, time: now };
+      const text = typed.current + e.text.toLowerCase();
+      typed.current = text;
+      setTypedRev((r) => r + 1);
       const start = text.length === 1 ? cursor + 1 : cursor;
       for (let n = 0; n < count; n++) {
         const j = (start + n) % count;
@@ -256,9 +261,9 @@ export function List<T>(props: ListProps<T>): ReactNode {
 
   const onRowClick = (i: number, e: MouseEvent): void => {
     if (disabled || isOff(i)) return;
-    const now = Date.now();
-    const double = lastClick.current.index === i && now - lastClick.current.time < 400;
-    lastClick.current = { index: i, time: now };
+    const double = lastClick.current === i;
+    lastClick.current = i;
+    setClickRev((r) => r + 1);
     setActive(i);
     if (e.shift && selectionMode === 'multiple') select(i, 'range');
     else select(i, selectionMode === 'multiple' ? 'toggle' : 'replace');
@@ -334,6 +339,8 @@ export function List<T>(props: ListProps<T>): ReactNode {
       onWheel={onWheel}
       onLayout={onLayout}
     >
+      {typedRev > 0 ? <Timeout key={`t${typedRev}`} ms={700} onFire={() => { typed.current = ''; }} /> : null}
+      {clickRev > 0 ? <Timeout key={`c${clickRev}`} ms={400} onFire={() => { lastClick.current = -1; }} /> : null}
       <Box flexDirection="column" flexGrow={1} flexShrink={1} overflow="hidden" onMouseLeave={() => { setHovered(null); }}>
         {count === 0 ? (
           typeof emptyText === 'string' ? (

@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { graphemes, stringWidth } from '../../core/width.js';
 import { wrapText } from '../../core/text-layout.js';
 import { Box } from '../../primitives/Box.js';
 import { Text } from '../../primitives/Text.js';
+import { useReducedMotion, useTimeout } from '../../hooks/motion.js';
 import type { ColorValue } from '../../theme/theme.js';
 import { composeFace, encode, RIGS, type Face, type MascotSize } from './art.js';
 import { useTicker, useTyped } from './useTicker.js';
@@ -19,8 +20,9 @@ export interface MascotProps {
   size?: MascotSize | undefined;
   /**
    * Run the idle blink, eye scan, loading bar, drifting `zZ`, typed speech and
-   * cursor blink. Default `true`. Pass `false` to honour reduced motion: Bit is
-   * then drawn as a single still frame and speech appears at once.
+   * cursor blink. Default `true`. With `false`, or under reduced motion (the
+   * app's `reducedMotion` option), Bit is drawn as a single still frame and
+   * speech appears at once.
    */
   animated?: boolean | undefined;
   /** The monitor case. Default `text`. */
@@ -158,7 +160,7 @@ function Bubble({ text, width, typing, speed, cursor, animated, color, borderCol
 export function Mascot({
   mood = 'idle',
   size = 'md',
-  animated = true,
+  animated: animatedProp = true,
   color = 'text',
   screen = 'bg',
   faceColor,
@@ -172,19 +174,18 @@ export function Mascot({
   bubbleBorderColor = 'textMuted',
   onClick,
 }: MascotProps): ReactNode {
+  const reduced = useReducedMotion();
+  const animated = animatedProp && !reduced;
   const [reaction, setReaction] = useState<Reaction>(null);
   const shownMood: MascotMood = reaction === 'startled' ? 'surprised' : reaction === 'pleased' ? 'wink' : mood;
   const tick = useTicker(TICK, animated && MOVING.has(shownMood));
 
-  useEffect(() => {
-    if (reaction === null) return undefined;
-    const timer = setTimeout(() => {
+  useTimeout(
+    () => {
       setReaction(reaction === 'startled' && animated ? 'pleased' : null);
-    }, reaction === 'startled' ? 450 : 700);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [reaction, animated]);
+    },
+    reaction === null ? null : reaction === 'startled' ? 450 : 700,
+  );
 
   const palette: Record<string, ColorValue> = { B: color, S: screen, F: faceColor ?? color, M: detailColor };
   const rows = encode(composeFace(size, faceFor(shownMood, tick, animated)));

@@ -6,6 +6,7 @@ import { Box } from '../../primitives/Box.js';
 import { Text } from '../../primitives/Text.js';
 import type { ColorValue } from '../../theme/theme.js';
 import { clamp, scrollIntoView, scrollbarThumb, useControllable } from './internal.js';
+import { Timeout } from '../controls/internal.js';
 
 export type TableKey = string | number;
 export type SortDirection = 'asc' | 'desc';
@@ -190,7 +191,9 @@ export function Table<T>(props: TableProps<T>): ReactNode {
   const [hovered, setHovered] = useState<number | null>(null);
   const [headerCol, setHeaderCol] = useState(() => Math.max(0, columns.findIndex((c) => c.sortable)));
   const anchor = useRef<number | null>(null);
-  const lastClick = useRef({ pos: -1, time: 0 });
+  // The double-click window runs on the app clock (a keyed <Timeout> closes it).
+  const lastClick = useRef(-1);
+  const [clickRev, setClickRev] = useState(0);
   const maxTop = Math.max(0, count - viewport);
   const shownTop = clamp(top, 0, maxTop);
   const cur = count === 0 ? -1 : clamp(cursor, 0, count - 1);
@@ -280,9 +283,9 @@ export function Table<T>(props: TableProps<T>): ReactNode {
 
   const onRowClick = (pos: number, e: MouseEvent): void => {
     if (disabled) return;
-    const now = Date.now();
-    const double = lastClick.current.pos === pos && now - lastClick.current.time < 400;
-    lastClick.current = { pos, time: now };
+    const double = lastClick.current === pos;
+    lastClick.current = pos;
+    setClickRev((r) => r + 1);
     setCursor(pos);
     if (e.shift && selectionMode === 'multiple') select(pos, 'range');
     else select(pos, selectionMode === 'multiple' ? 'toggle' : 'replace');
@@ -403,6 +406,7 @@ export function Table<T>(props: TableProps<T>): ReactNode {
       onKeyDown={onKeyDown}
       onLayout={onLayout}
     >
+      {clickRev > 0 ? <Timeout key={clickRev} ms={400} onFire={() => { lastClick.current = -1; }} /> : null}
       {header}
       <Box flexShrink={0} height={1} borderStyle="single" borderColor={dividerColor} borderBottom={false} borderLeft={false} borderRight={false} />
       <Box flexDirection="row" flexGrow={1} flexShrink={1} overflow="hidden" onWheel={onWheel}>

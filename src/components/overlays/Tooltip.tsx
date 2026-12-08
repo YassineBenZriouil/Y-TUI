@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Box } from '../../primitives/Box.js';
 import { Text } from '../../primitives/Text.js';
 import { Portal } from '../../primitives/Portal.js';
 import { useTerminalSize } from '../../hooks/hooks.js';
+import { useTimeout } from '../../hooks/motion.js';
 import { useTheme } from '../../theme/ThemeProvider.js';
 import type { ColorValue } from '../../theme/theme.js';
 import type { LayoutRect } from '../../core/events.js';
@@ -53,24 +54,16 @@ export function Tooltip(props: TooltipProps): ReactNode {
   const [measured, setMeasured] = useState<{ width: number; height: number } | null>(null);
   const [focusInside, setFocusInside] = useState(false);
 
-  useEffect(() => {
-    if (!hovered) {
-      setShownByHover(false);
-      return undefined;
-    }
-    if (delay <= 0) {
+  // The hover delay is a timer on the app clock (not motion: it also runs under reduced motion).
+  useTimeout(
+    () => {
       setShownByHover(true);
-      return undefined;
-    }
-    const id = setTimeout(() => {
-      setShownByHover(true);
-    }, delay);
-    return () => {
-      clearTimeout(id);
-    };
-  }, [hovered, delay]);
+    },
+    hovered && delay > 0 && !shownByHover ? delay : null,
+  );
+  const hoverShown = hovered && (delay <= 0 || shownByHover);
 
-  const open = !disabled && (props.open ?? (shownByHover || focusInside));
+  const open = !disabled && (props.open ?? (hoverShown || focusInside));
 
   let tip: ReactNode = null;
   if (open && anchor !== null) {
@@ -135,10 +128,12 @@ export function Tooltip(props: TooltipProps): ReactNode {
       }}
       onMouseLeave={() => {
         setHovered(false);
+        setShownByHover(false);
       }}
       onMouseDown={() => {
         // Pressing the anchor hides a hover tip, as on the web.
         setHovered(false);
+        setShownByHover(false);
       }}
       onLayout={setAnchor}
       onFocusIn={() => {

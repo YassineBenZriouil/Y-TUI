@@ -6,7 +6,7 @@ import { Tooltip } from '../../../src/components/overlays/index.js';
 import { at } from '../controls/helpers.js';
 
 describe('Tooltip', () => {
-  it('shows on hover after the delay, above the anchor', async () => {
+  it('shows on hover after the delay, above the anchor', () => {
     const t = renderTest(
       <Box padding={5}>
         <Tooltip content="Delete (Ctrl+D)" delay={10}>
@@ -18,7 +18,7 @@ describe('Tooltip', () => {
     const b = at(t, 'Trash');
     t.hover(b.x, b.y);
     expect(t.lastFrame()).not.toContain('Delete');
-    await t.flush(30);
+    t.advance(30);
     expect(at(t, 'Delete (Ctrl+D)').y).toBeLessThan(b.y);
     t.hover(0, 0);
     expect(t.lastFrame()).not.toContain('Delete');
@@ -77,5 +77,22 @@ describe('Tooltip focus tracking', () => {
     expect(t.lastFrame()).toContain('Vanishing tip');
     t.rerender(<App show={false} />);
     expect(t.lastFrame()).not.toContain('Vanishing tip');
+  });
+
+  it('keeps its hover delay under reduced motion (a timer, not motion)', () => {
+    const t = renderTest(
+      <Box padding={5}>
+        <Tooltip content="Delete (Ctrl+D)" delay={300}>
+          <Button>Trash</Button>
+        </Tooltip>
+      </Box>,
+      { columns: 60, rows: 14, reducedMotion: true },
+    );
+    const b = at(t, 'Trash');
+    t.hover(b.x, b.y);
+    t.advance(299);
+    expect(t.lastFrame()).not.toContain('Delete');
+    t.advance(1);
+    expect(t.lastFrame()).toContain('Delete (Ctrl+D)');
   });
 });

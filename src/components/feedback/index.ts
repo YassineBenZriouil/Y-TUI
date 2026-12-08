@@ -8,5 +8,5 @@ export { Alert, Callout } from './Alert.js';
 export type { AlertProps, AlertVariant, CalloutProps } from './Alert.js';
 export { Skeleton } from './Skeleton.js';
 export type { SkeletonProps } from './Skeleton.js';
-export { EmptyState } from './EmptyState.js';
+export { EmptyState, EMPTY_STATE_TITLE } from './EmptyState.js';
 export type { EmptyStateProps } from './EmptyState.js';

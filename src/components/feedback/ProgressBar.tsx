@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { LayoutRect } from '../../core/events.js';
 import { Box } from '../../primitives/Box.js';
 import { Text } from '../../primitives/Text.js';
+import { useAnimation, useReducedMotion } from '../../hooks/motion.js';
 import type { ColorValue } from '../../theme/theme.js';
 import { LEFT_EIGHTHS, renderSpans, type Span } from '../data/internal.js';
 
@@ -23,7 +24,13 @@ export interface ProgressBarProps {
   height?: number | undefined;
   /** YBZ tones: `default` (primary ink), `done`, `waiting`, `danger` (failed: the only red bar). */
   variant?: 'default' | 'done' | 'waiting' | 'danger' | undefined;
-  /** Animate the indeterminate segment. Default true (set false for reduced motion). */
+  /**
+   * How the bar is drawn. `smooth` (default): solid blocks with eighth-cell
+   * edges. `ascii`: the retro `[#####.....]` (brackets included in the
+   * width). `blocks`: whole-cell segments over a shaded track, `█████░░░░░`.
+   */
+  appearance?: 'smooth' | 'ascii' | 'blocks' | undefined;
+  /** Animate the indeterminate segment. Default true; always still under reduced motion. */
   animated?: boolean | undefined;
   /** Indeterminate loop length in ms. Default 1200. */
   loopDuration?: number | undefined;
@@ -32,6 +39,8 @@ export interface ProgressBarProps {
   trackColor?: ColorValue | null | undefined;
   labelColor?: ColorValue | undefined;
   valueColor?: ColorValue | undefined;
+  /** Empty cells (`.` / `░`) and brackets of the `ascii` and `blocks` appearances. Default `textMuted`. */
+  emptyColor?: ColorValue | undefined;
 }
 
 const TONE: Record<NonNullable<ProgressBarProps['variant']>, ColorValue> = {
@@ -62,6 +71,16 @@ export function paintSegment(width: number, a: number, b: number, fill: ColorVal
   return spans;
 }
 
+/** Whole cells [a, b) of `width` in fill glyphs over empty glyphs (the `ascii` / `blocks` appearances). */
+function paintCells(width: number, a: number, b: number, on: string, off: string, fill: ColorValue, empty: ColorValue): Span[] {
+  const spans: Span[] = [];
+  for (let i = 0; i < width; i++) {
+    const lit = i >= a && i < b;
+    spans.push({ text: lit ? on : off, color: lit ? fill : empty });
+  }
+  return spans;
+}
+
 /**
  * Determinate progress with sub-cell precision (▏▎▍▌▋▊▉█), or an animated
  * indeterminate segment. Label and value sit on a row above the bar, as in YBZ.
@@ -76,41 +95,50 @@ export function ProgressBar({
   width,
   height = 1,
   variant = 'default',
+  appearance = 'smooth',
   animated = true,
   loopDuration = 1200,
   fillColor,
   trackColor = 'active',
   labelColor = 'textMuted',
   valueColor = 'textMuted',
+  emptyColor = 'textMuted',
 }: ProgressBarProps): ReactNode {
   const isIndeterminate = indeterminate ?? value === undefined;
   const [measured, setMeasured] = useState<number | null>(null);
-  const [phase, setPhase] = useState(0.35);
   const cells = Math.max(1, width ?? measured ?? 20);
-  useEffect(() => {
-    if (!isIndeterminate || !animated) return undefined;
-    // Start mid-loop so the segment is visible on the first frame.
-    const started = Date.now() - loopDuration * 0.35;
-    const timer = setInterval(() => {
-      setPhase(((Date.now() - started) % loopDuration) / loopDuration);
-    }, 50);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [isIndeterminate, animated, loopDuration]);
+  const reduced = useReducedMotion();
+  const moving = isIndeterminate && animated && !reduced;
+  const loop = useAnimation({ duration: Math.max(1, loopDuration), loop: true, active: moving, fps: 20 });
+  // Start mid-loop so the segment is visible on the first frame.
+  const phase = (loop.linear + 0.35) % 1;
 
   const fill = fillColor ?? TONE[variant];
   const track = trackColor ?? undefined;
   const ratio = isIndeterminate ? 0 : Math.max(0, Math.min(1, (value ?? 0) / (max || 1)));
+  // Ease in-out across the track, entering from the left and leaving on the right.
+  const eased = phase < 0.5 ? 2 * phase * phase : 1 - (-2 * phase + 2) ** 2 / 2;
   let spans: Span[];
-  if (isIndeterminate) {
-    const seg = Math.max(1, cells / 3);
-    // Ease in-out across the track, entering from the left and leaving on the right.
-    const eased = phase < 0.5 ? 2 * phase * phase : 1 - (-2 * phase + 2) ** 2 / 2;
-    const start = animated ? -seg + (cells + seg) * eased : 0;
-    spans = paintSegment(cells, start, start + seg, fill, track);
+  if (appearance === 'smooth') {
+    if (isIndeterminate) {
+      const seg = Math.max(1, cells / 3);
+      const start = moving ? -seg + (cells + seg) * eased : 0;
+      spans = paintSegment(cells, start, start + seg, fill, track);
+    } else {
+      spans = paintSegment(cells, 0, ratio * cells, fill, track);
+    }
   } else {
-    spans = paintSegment(cells, 0, ratio * cells, fill, track);
+    const ascii = appearance === 'ascii';
+    const inner = Math.max(1, ascii ? cells - 2 : cells);
+    let a = 0;
+    let b = Math.round(ratio * inner);
+    if (isIndeterminate) {
+      const seg = Math.max(1, Math.round(inner / 3));
+      a = moving ? Math.round(-seg + (inner + seg) * eased) : 0;
+      b = a + seg;
+    }
+    spans = paintCells(inner, a, b, ascii ? '#' : '█', ascii ? '.' : '░', fill, emptyColor);
+    if (ascii && cells >= 3) spans = [{ text: '[', color: emptyColor }, ...spans, { text: ']', color: emptyColor }];
   }
 
   let text: string | undefined = valueText;

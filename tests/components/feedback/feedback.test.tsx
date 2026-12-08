@@ -22,18 +22,18 @@ describe('ProgressBar', () => {
     expect(t.lastFrame()).toBe('█'.repeat(20));
   });
 
-  it('animates the indeterminate segment and stops on unmount', async () => {
+  it('animates the indeterminate segment and stops on unmount', () => {
     const t = renderTest(<ProgressBar indeterminate width={30} loopDuration={300} />, { columns: 30, rows: 1 });
     const a = t.lastFrame();
     expect(a).toContain('█');
-    await t.flush(120);
+    t.advance(120);
     expect(t.lastFrame()).not.toBe(a);
     t.unmount();
   });
 });
 
 describe('Spinner', () => {
-  it('cycles frames and clears its timer on unmount', async () => {
+  it('cycles frames and clears its timer on unmount', () => {
     function App(): ReactNode {
       const [on, setOn] = useState(true);
       return (
@@ -44,12 +44,12 @@ describe('Spinner', () => {
     }
     const t = renderTest(<App />, { columns: 20, rows: 1 });
     expect(t.lastFrame()).toBe('- Loading rates…');
-    await t.flush(70);
+    t.advance(70);
     expect(SPINNERS.line.frames).toContain(t.lastFrame()[0]);
     expect(t.lastFrame()[0]).not.toBe('-');
     t.click(0, 0);
     expect(t.lastFrame()).toBe('gone');
-    await t.flush(60);
+    t.advance(60);
     expect(t.lastFrame()).toBe('gone');
   });
 });
@@ -145,5 +145,69 @@ describe('Skeleton and EmptyState', () => {
     expect(t.lastFrame().split('\n').slice(1, 5)).toEqual(['No documents yet', 'Import files to start.', '', '[Import]']);
     const c = renderTest(<EmptyState compact title="No tools found" />, { columns: 30, rows: 1 });
     expect(c.lastFrame()).toBe(' No tools found');
+  });
+});
+
+describe('retro defaults', () => {
+  it('Spinner defaults to the quadrant scan and has retro variants', () => {
+    const t = renderTest(<Spinner label="LOADING" />, { columns: 20, rows: 1 });
+    expect(t.lastFrame()).toBe('▖ LOADING');
+    t.advance(120);
+    expect(t.lastFrame()).toBe('▘ LOADING');
+    const s = renderTest(<Spinner variant="scanner" />, { columns: 10, rows: 1 });
+    expect(s.lastFrame()).toBe('[=   ]');
+    s.advance(SPINNERS.scanner.interval * 3);
+    expect(s.lastFrame()).toBe('[   =]');
+    for (const v of ['classic', 'scanner', 'ellipsis'] as const) {
+      const widths = new Set(SPINNERS[v].frames.map((f) => f.length));
+      expect(widths.size).toBe(1);
+    }
+  });
+
+  it('Spinner, Skeleton and indeterminate ProgressBar hold still under reduced motion', () => {
+    const sp = renderTest(<Spinner />, { columns: 5, rows: 1, reducedMotion: true });
+    const a = sp.lastFrame();
+    sp.advance(1000);
+    expect(sp.lastFrame()).toBe(a);
+    const sk = renderTest(<Skeleton width={4} animated />, { columns: 5, rows: 1, reducedMotion: true });
+    sk.advance(1400);
+    expect(sk.cell(0, 0)?.bg).toBe('#1a1a1a');
+    sk.advance(700);
+    expect(sk.cell(0, 0)?.bg).toBe('#1a1a1a');
+    const pb = renderTest(<ProgressBar indeterminate width={30} />, { columns: 30, rows: 1, reducedMotion: true });
+    const b = pb.lastFrame();
+    expect(b).toContain('█');
+    pb.advance(700);
+    expect(pb.lastFrame()).toBe(b);
+  });
+
+  it('ProgressBar draws the ascii and blocks appearances', () => {
+    const a = renderTest(<ProgressBar value={50} width={12} appearance="ascii" showValue={false} />, { columns: 20, rows: 1 });
+    expect(a.lastFrame()).toBe('[#####.....]');
+    const b = renderTest(<ProgressBar value={30} width={10} appearance="blocks" showValue={false} />, { columns: 20, rows: 1 });
+    expect(b.lastFrame()).toBe('███░░░░░░░');
+    expect(b.cell(5, 0)?.fg).toBe('#8a8a8a');
+    const i = renderTest(<ProgressBar indeterminate width={14} appearance="ascii" loopDuration={600} />, { columns: 20, rows: 1 });
+    const first = i.lastFrame();
+    expect(first).toMatch(/^\[[#.]{12}\]$/);
+    i.advance(200);
+    expect(i.lastFrame()).not.toBe(first);
+  });
+
+  it('EmptyState speaks in the system voice by default and can show Bit', () => {
+    const t = renderTest(<EmptyState />, { columns: 30, rows: 3 });
+    expect(t.lastFrame()).toContain('NO DATA.');
+    const m = renderTest(<EmptyState title="ERR 404: NOTHING HERE YET" mascot />, { columns: 50, rows: 6 });
+    const f = m.lastFrame().split('\n');
+    expect(f[1]).toMatch(/^[▀-▟ ]+ERR 404: NOTHING HERE YET$/u);
+    const c = renderTest(<EmptyState compact mascot />, { columns: 30, rows: 1 });
+    expect(c.lastFrame()).toBe(' NO DATA.');
+  });
+
+  it('Alert can mark its tone with a system code', () => {
+    const t = renderTest(<Alert variant="success" voice="system" title="Saved" width={30} />, { columns: 30, rows: 3 });
+    expect(t.lastFrame()).toContain('OK    Saved');
+    const e = renderTest(<Callout variant="error" voice="system" title="Disk full" />, { columns: 30, rows: 1 });
+    expect(e.lastFrame()).toBe('┃ ERR   Disk full');
   });
 });

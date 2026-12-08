@@ -38,6 +38,8 @@ describe('Modal', () => {
     const t = renderTest(<App />, { columns: 70, rows: 24 });
     t.press('enter');
     expect(t.lastFrame()).toContain('Rename');
+    // Let the power-on entrance finish so the body is on screen.
+    t.advance(200);
     // First focusable inside (the text field) has focus: typing edits it.
     t.type('X');
     expect(t.lastFrame()).toContain('draftX');
@@ -94,5 +96,31 @@ describe('Modal', () => {
     const x = at(t, '×');
     t.click(x.x, x.y);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('powers on from a one-line strip, with focus and keys live from the first frame', () => {
+    const t = renderTest(<App />, { columns: 70, rows: 24 });
+    t.press('enter');
+    expect(t.lastFrame()).toContain('Rename');
+    expect(t.lastFrame()).not.toContain('Cancel');
+    t.type('X');
+    t.advance(90);
+    const mid = t.lastFrame();
+    t.advance(90);
+    const end = t.lastFrame();
+    expect(end).toContain('draftX');
+    expect(end).toContain('Cancel');
+    expect(mid).not.toBe(end);
+    // Borders stay whole while it grows.
+    expect(mid.match(/╭─+╮/g)?.length).toBeGreaterThan(0);
+  });
+
+  it('opens at full height under reduced motion or with powerOn={false}', () => {
+    const reduced = renderTest(<App />, { columns: 70, rows: 24, reducedMotion: true });
+    reduced.press('enter');
+    expect(reduced.lastFrame()).toContain('Cancel');
+    const off = renderTest(<Modal title="Hi" powerOn={false} actions={<Button>OK</Button>}><Text>Body</Text></Modal>, { columns: 60, rows: 20 });
+    expect(off.lastFrame()).toContain('Body');
+    expect(off.lastFrame()).toContain('OK');
   });
 });

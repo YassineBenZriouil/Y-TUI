@@ -130,7 +130,7 @@ function Workspace(): ReactNode {
 /** Modal, toasts and tooltips, driven from the keyboard or the mouse. */
 export default function Overlays(): ReactNode {
   return (
-    <ToastProvider>
+    <ToastProvider voice="system" typed>
       <Workspace />
     </ToastProvider>
   );
