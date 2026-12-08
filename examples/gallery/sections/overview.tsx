@@ -30,8 +30,8 @@ export function Overview(): ReactNode {
       </Paragraph>
       <PanelGrid minItemWidth={18}>
         <Panel title="Components">
-          <Text bold>40+ ready</Text>
-          <Text color="textMuted">in 6 groups</Text>
+          <Text bold>45+ ready</Text>
+          <Text color="textMuted">in 8 groups</Text>
         </Panel>
         <Panel title="Colour">
           <Text bold>Truecolor</Text>
