@@ -19,7 +19,13 @@
 
 ## Install
 
-> Not published to npm yet. Once it is published, this is how you install it:
+Not on npm yet. Install it straight from the repository (it builds itself on install):
+
+```bash
+npm install git+https://github.com/YassineBenZriouil/YTUI.git react
+```
+
+Once it is published to npm:
 
 ```bash
 npm install @ybz/ytui react
