@@ -14,7 +14,8 @@ import {
   useHover,
   type KeyEvent,
 } from '../../src/index.js';
-import { DUSK_GRADIENT, THEME_IDS, THEME_LABELS, type ThemeId } from './themes.js';
+import { StatusLine, statusLineWidth } from './personality.js';
+import { DUSK_GRADIENT, THEME_IDS, THEME_LABELS, nextTheme, type ThemeId } from './themes.js';
 
 export const NAV_ID = 'gallery-nav';
 export const SITE = 'ybz.vercel.app';
@@ -48,11 +49,17 @@ export function Header({
   themeId,
   onThemeChange,
   showThemeSwitch,
+  bit,
+  status,
 }: {
   size: HeaderSize;
   themeId: ThemeId;
   onThemeChange: (id: ThemeId) => void;
   showThemeSwitch: boolean;
+  /** Bit and his speech bubble, right of the tagline. */
+  bit?: ReactNode;
+  /** One-line header only: what Bit would say, in place of the mascot. */
+  status?: string | undefined;
 }): ReactNode {
   const gradient = themeId === 'custom' ? DUSK_GRADIENT : undefined;
   const themeSwitch = showThemeSwitch ? (
@@ -72,6 +79,12 @@ export function Header({
           YTUI
         </Text>
         <Text color="textMuted"> · component gallery</Text>
+        <Spacer />
+        {status !== undefined ? (
+          <Text color="textSecondary" wrap="truncate">
+            {status}
+          </Text>
+        ) : null}
       </Box>
     );
   }
@@ -81,7 +94,7 @@ export function Header({
       paddingX={3}
       paddingTop={1}
       paddingBottom={size === '2xl' ? 1 : 0}
-      columnGap={4}
+      columnGap={bit === undefined || bit === null ? 4 : 2}
       alignItems="center"
       borderStyle="single"
       borderColor="border"
@@ -96,19 +109,27 @@ export function Header({
         <Text bold wrap="truncate">
           React for the terminal.
         </Text>
-        <Text color="textMuted" wrap="truncate">
-          Cards, big type, inputs, charts and themes.
-        </Text>
+        {/* With Bit beside it there is room for the short tagline only. */}
+        {bit === undefined || bit === null ? (
+          <Text color="textMuted" wrap="truncate">
+            Cards, big type, inputs, charts and themes.
+          </Text>
+        ) : null}
         {size === '2xl' ? (
           <Box columnGap={1} marginTop={1}>
             <Badge variant="solid">v0.1.0</Badge>
             <Badge>flexbox</Badge>
-            <Badge>truecolor</Badge>
-            <Badge>mouse</Badge>
+            {bit === undefined || bit === null ? (
+              <>
+                <Badge>truecolor</Badge>
+                <Badge>mouse</Badge>
+              </>
+            ) : null}
           </Box>
         ) : null}
       </Box>
       <Spacer />
+      {bit}
       {themeSwitch}
     </Box>
   );
@@ -159,7 +180,7 @@ function NavRow({
             </Text>
           </Box>
           <Text color={selected ? color : 'textGhost'} dim={!selected}>
-            {String(index + 1)}
+            {String((index + 1) % 10)}
           </Text>
         </>
       )}
@@ -217,7 +238,7 @@ export function Sidebar({
   });
 
   // The footer row names the mode you switch to (YBZ theme toggle).
-  const next = themeId === 'dark' ? 'Light' : themeId === 'light' ? 'Dusk' : 'Dark';
+  const next = THEME_LABELS[nextTheme(themeId)];
   return (
     <Box
       {...focusProps}
@@ -267,18 +288,24 @@ export function Sidebar({
 // ---------------------------------------------------------------------------
 // Footer
 
+// Key hints in the system voice: upper-case verbs after a READY. prompt.
 const HINTS: readonly (readonly [string, string])[] = [
-  ['↑↓', 'browse'],
-  ['1-9', 'jump'],
-  ['tab', 'focus'],
-  ['t', 'theme'],
-  ['esc', 'sidebar'],
-  ['q', 'quit'],
+  ['↑↓', 'BROWSE'],
+  ['0-9', 'JUMP'],
+  ['tab', 'FOCUS'],
+  ['t', 'THEME'],
+  ['esc', 'BACK'],
+  ['q', 'QUIT'],
 ];
+
+const PROMPT = 'READY.';
 
 export function Footer({ columns }: { columns: number }): ReactNode {
   const credit = `made by ${SITE}`;
-  let room = columns - 4 - stringWidth(credit) - 2;
+  let room = columns - 4 - stringWidth(credit) - 2 - stringWidth(PROMPT) - 2;
+  // From 100 columns the status line keeps at least its compact form; hints drop first.
+  const reserve = columns >= 100 ? statusLineWidth(true) + 2 : 0;
+  room -= reserve;
   const shown: (readonly [string, string])[] = [];
   for (const h of HINTS) {
     const w = stringWidth(h[0]) + 2 + 1 + stringWidth(h[1]) + 2;
@@ -286,8 +313,12 @@ export function Footer({ columns }: { columns: number }): ReactNode {
     room -= w;
     shown.push(h);
   }
+  // The status line takes what is left once every hint fits.
+  room += reserve;
+  const status = room >= statusLineWidth(false) + 2 ? 'full' : room >= statusLineWidth(true) + 2 ? 'compact' : null;
   return (
     <Box height={1} flexShrink={0} paddingX={2} bg="surface" columnGap={2} overflow="hidden">
+      <Text bold>{PROMPT}</Text>
       {shown.map(([key, label]) => (
         <Box key={key} columnGap={1} flexShrink={0}>
           <Kbd bg="active">{key}</Kbd>
@@ -295,6 +326,7 @@ export function Footer({ columns }: { columns: number }): ReactNode {
         </Box>
       ))}
       <Spacer />
+      {status === null ? null : <StatusLine compact={status === 'compact'} />}
       <Box flexShrink={0}>
         <Text color="textGhost">made by </Text>
         <Link onClick={openSite} href={SITE_URL} color="textSecondary">

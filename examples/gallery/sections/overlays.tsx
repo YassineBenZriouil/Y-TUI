@@ -4,7 +4,7 @@ import { useGallery } from '../context.js';
 import { Panel, PanelGrid } from '../parts.js';
 
 export function Overlays(): ReactNode {
-  const { modalOpen, setModalOpen } = useGallery();
+  const { modalOpen, setModalOpen, react } = useGallery();
   const toast = useToast();
   const [name, setName] = useState('Quarterly report');
   const [draft, setDraft] = useState(name);
@@ -23,15 +23,19 @@ export function Overlays(): ReactNode {
     setName(draft.trim());
     setModalOpen(false);
     toast.success(`Renamed to ${draft.trim()}`);
+    react('happy', 'OK. RENAMED.');
   };
   const saved = (): void => {
     toast.success('Saved invoices.xlsx');
+    react('happy', 'OK. 1 FILE SAVED.');
   };
   const failed = (): void => {
     toast.error("Couldn't read the folder: permission denied.");
+    react('sad', 'ERR 13: ACCESS DENIED');
   };
   const undo = (): void => {
     toast.show({ message: 'Moved 4 documents to Archive', action: { label: 'Undo', onClick: () => toast.show('Restored 4 documents') } });
+    react('happy', 'OK. 4 DOCS ARCHIVED.');
   };
 
   useInput(

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Box, Button, Code, Paragraph, ProgressBar, Sparkline, Stat, Switch, Text } from '../../../src/index.js';
+import { useGallery } from '../context.js';
 import { Panel, PanelGrid } from '../parts.js';
 
 const SNIPPET = `$ npm install @ybz/ytui react
@@ -18,6 +19,7 @@ render(
 const clicksTrend = [2, 3, 3, 5, 4, 6, 7, 6, 8, 9, 8, 10, 12, 11, 13];
 
 export function Overview(): ReactNode {
+  const { react } = useGallery();
   const [count, setCount] = useState(3);
   const [live, setLive] = useState(true);
   return (
@@ -53,7 +55,9 @@ export function Overview(): ReactNode {
             <Button
               variant="primary"
               onClick={() => {
-                setCount((c) => c + 1);
+                const next = count + 1;
+                setCount(next);
+                react('happy', next === 20 ? 'GOAL REACHED. 20 CLICKS.' : `OK. CLICKS = ${next}`);
               }}
             >
               Click me

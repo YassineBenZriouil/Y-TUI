@@ -1,8 +1,9 @@
-import { createTheme, ybzDark, ybzLight, type Theme } from '../../src/index.js';
+import { createTheme, phosphorAmber, phosphorGreen, ybzDark, ybzLight, type Theme } from '../../src/index.js';
 
 /**
  * A custom theme built with `createTheme`: start from YBZ dark and override any colour token.
- * This is the only place in the gallery that uses hue; the YBZ defaults stay black and white.
+ * Dusk and the two phosphor themes are the only places the gallery uses hue; the YBZ defaults
+ * stay black and white.
  */
 export const dusk: Theme = createTheme(ybzDark, {
   name: 'dusk',
@@ -40,10 +41,11 @@ export const dusk: Theme = createTheme(ybzDark, {
 /** Hero gradient used only while the custom theme is active. */
 export const DUSK_GRADIENT = ['#ffb86b', '#ff6fa8', '#9d8cff', '#7ee0d2'] as const;
 
-export const THEMES = { dark: ybzDark, light: ybzLight, custom: dusk } as const;
+/** Opt-in CRT palettes (`phosphorAmber`, `phosphorGreen`) appended to the cycle after Dusk. */
+export const THEMES = { dark: ybzDark, light: ybzLight, custom: dusk, amber: phosphorAmber, green: phosphorGreen } as const;
 export type ThemeId = keyof typeof THEMES;
-export const THEME_IDS: readonly ThemeId[] = ['dark', 'light', 'custom'];
-export const THEME_LABELS: Record<ThemeId, string> = { dark: 'Dark', light: 'Light', custom: 'Dusk' };
+export const THEME_IDS: readonly ThemeId[] = ['dark', 'light', 'custom', 'amber', 'green'];
+export const THEME_LABELS: Record<ThemeId, string> = { dark: 'Dark', light: 'Light', custom: 'Dusk', amber: 'Amber', green: 'Green' };
 
 export function nextTheme(id: ThemeId): ThemeId {
   return THEME_IDS[(THEME_IDS.indexOf(id) + 1) % THEME_IDS.length] ?? 'dark';

@@ -1,8 +1,9 @@
 /**
  * Regenerate the README screenshots: `npm run screenshots`.
  *
- * Renders the gallery example headlessly with `renderTest` (no terminal, no window), presses keys
- * to reach each section, exports SVG, then rasterises it to a 2x PNG with Playwright's
+ * Renders the gallery example headlessly with `renderTest` (no terminal, no window), lets the boot
+ * sequence finish on the virtual clock, presses keys to reach each section, advances the clock so
+ * typed text and Bit's reactions settle, exports SVG, then rasterises it to a 2x PNG with Playwright's
  * chrome-headless-shell (a dev convenience: no new dependency, run `npx playwright install
  * chromium-headless-shell` once if it is missing). PNGs go to docs/screenshots/.
  *
@@ -18,33 +19,53 @@ import { ybzLight } from '../src/index.js';
 import { renderTest } from '../src/testing/index.js';
 import Gallery from '../examples/gallery.js';
 
+/** Keys to press (gallery: 1-9 and 0 jump to sections, t cycles the theme), or virtual ms to advance. */
+type Step = readonly string[] | number;
+
 interface Shot {
   /** File name without extension. */
   name: string;
-  /** Keys pressed after the first frame (gallery: 1-9 jump to sections, t cycles the theme). */
-  keys: readonly string[];
+  /**
+   * Run in order after the first frame. The gallery boots first (about 1.7 s; any key skips it,
+   * so start with `BOOT`), and typed text needs an advance after navigation (`SETTLE`). Keep the
+   * time since the last key under 30 s or Bit falls asleep.
+   */
+  steps: readonly Step[];
   /** Start in YBZ light instead of dark. */
   light?: boolean | undefined;
+  /** Render with reduced motion. */
+  reducedMotion?: boolean | undefined;
 }
 
 const COLUMNS = 120;
 const ROWS = 40;
 
 // Never press Enter on the footer credit link: in a real terminal it runs `open`.
+// Boot runs about 1.7 s; section switch: 0.6 s thinking, then the title and Bit's line type out.
+// SETTLE is chosen so 530 ms cursors that mounted with the section are in their "on" phase.
+const BOOT = 2000;
+const SETTLE = 2200;
+// The Retro console types five replies in turn (about 3.6 s).
+const SETTLE_RETRO = 4300;
+
 const SHOTS: readonly Shot[] = [
-  { name: 'hero-dark', keys: ['1'] },
-  { name: 'hero-light', keys: ['1'], light: true },
-  { name: 'typography', keys: ['2'] },
-  { name: 'layout', keys: ['3'] },
-  { name: 'cards', keys: ['4'] },
-  { name: 'controls', keys: ['5'] },
-  { name: 'controls-light', keys: ['5'], light: true },
-  { name: 'modal', keys: ['6', 'm'] },
-  { name: 'toasts', keys: ['6', 'tab', 'pagedown', 's', 'u'] },
-  { name: 'data', keys: ['7'] },
-  { name: 'feedback', keys: ['8'] },
-  { name: 'theme', keys: ['9'] },
-  { name: 'theme-dusk', keys: ['7', 't', 't'] },
+  { name: 'hero-dark', steps: [BOOT, SETTLE] },
+  { name: 'hero-light', steps: [BOOT, SETTLE], light: true },
+  { name: 'boot', steps: [1400] },
+  { name: 'typography', steps: [BOOT, ['2'], SETTLE] },
+  { name: 'layout', steps: [BOOT, ['3'], SETTLE] },
+  { name: 'cards', steps: [BOOT, ['4'], SETTLE] },
+  { name: 'controls', steps: [BOOT, ['5'], SETTLE] },
+  { name: 'controls-light', steps: [BOOT, ['5'], SETTLE], light: true },
+  { name: 'modal', steps: [BOOT, ['6'], SETTLE, ['m'], 300] },
+  { name: 'toasts', steps: [BOOT, ['6'], SETTLE, ['tab', 'pagedown', 's', 'u'], 800] },
+  { name: 'bit', steps: [BOOT, ['6'], SETTLE, ['tab', 'pagedown', 'e'], 1000] },
+  { name: 'data', steps: [BOOT, ['7'], SETTLE] },
+  { name: 'feedback', steps: [BOOT, ['8'], SETTLE] },
+  { name: 'theme', steps: [BOOT, ['9'], SETTLE] },
+  { name: 'theme-dusk', steps: [BOOT, ['7', 't', 't'], SETTLE] },
+  { name: 'retro', steps: [BOOT, ['0'], SETTLE_RETRO] },
+  { name: 'phosphor-amber', steps: [BOOT, ['0', 't', 't', 't'], SETTLE_RETRO] },
 ];
 
 function findChrome(): string {
@@ -94,9 +115,13 @@ try {
     const t = renderTest(createElement(Gallery), {
       columns: COLUMNS,
       rows: ROWS,
+      reducedMotion: shot.reducedMotion === true,
       ...(shot.light === true ? { theme: ybzLight } : {}),
     });
-    if (shot.keys.length > 0) t.press(...shot.keys);
+    for (const step of shot.steps) {
+      if (typeof step === 'number') t.advance(step);
+      else if (step.length > 0) t.press(...step);
+    }
     const svg = t.toSVG({ title: 'ytui gallery' });
     t.unmount();
 

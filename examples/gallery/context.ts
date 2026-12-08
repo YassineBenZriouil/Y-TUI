@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { MascotMood } from '../../src/index.js';
 import type { ThemeId } from './themes.js';
 
 export interface GalleryState {
@@ -11,6 +12,10 @@ export interface GalleryState {
   /** The overlays demo dialog; global hotkeys pause while it is open. */
   modalOpen: boolean;
   setModalOpen: (open: boolean) => void;
+  /** Make Bit react for a moment (happy on success, sad on errors) and say `line`. */
+  react: (mood: MascotMood, line: string) => void;
+  /** Play the gallery's boot sequence again (any key skips it). */
+  replayBoot: () => void;
 }
 
 export const GalleryContext = createContext<GalleryState | null>(null);
