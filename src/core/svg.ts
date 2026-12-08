@@ -160,6 +160,8 @@ export function bufferToSVG(buffer: CellBuffer, options: SvgOptions = {}): strin
   const oy = pad + bar;
   const color = (p: PackedColor, fallback: string): string => (p === DEFAULT_COLOR ? fallback : toHex(p));
 
+  // Hyperlinks are not exported; linked text is drawn underlined instead.
+  const attrAt = (j: number): number => (buffer.attrs[j] ?? 0) | ((buffer.links[j] ?? 0) !== 0 ? Attr.underline : 0);
   const bgParts: string[] = [];
   const fgParts: string[] = [];
   for (let y = 0; y < buffer.height; y++) {
@@ -190,7 +192,7 @@ export function bufferToSVG(buffer: CellBuffer, options: SvgOptions = {}): strin
       const i = buffer.index(x, y);
       const ch = buffer.chars[i] ?? ' ';
       const w = buffer.widths[i] ?? 1;
-      const attrs = buffer.attrs[i] ?? 0;
+      const attrs = attrAt(i);
       const inv = (attrs & Attr.inverse) !== 0;
       const fg = color(inv ? (buffer.bg[i] ?? DEFAULT_COLOR) : (buffer.fg[i] ?? DEFAULT_COLOR), inv ? defBg : defFg);
       const opacity = attrs & Attr.dim ? ' fill-opacity="0.55"' : '';
@@ -203,7 +205,7 @@ export function bufferToSVG(buffer: CellBuffer, options: SvgOptions = {}): strin
         let x2 = x + 1;
         while (x2 < buffer.width) {
           const j = buffer.index(x2, y);
-          const a2 = buffer.attrs[j] ?? 0;
+          const a2 = attrAt(j);
           const inv2 = (a2 & Attr.inverse) !== 0;
           const fg2 = color(inv2 ? (buffer.bg[j] ?? DEFAULT_COLOR) : (buffer.fg[j] ?? DEFAULT_COLOR), inv2 ? defBg : defFg);
           if (buffer.chars[j] !== '█' || fg2 !== fg || a2 !== attrs) break;
@@ -227,7 +229,7 @@ export function bufferToSVG(buffer: CellBuffer, options: SvgOptions = {}): strin
         while (x2 < buffer.width) {
           const j = buffer.index(x2, y);
           const c2 = buffer.chars[j] ?? ' ';
-          const a2 = buffer.attrs[j] ?? 0;
+          const a2 = attrAt(j);
           const inv2 = (a2 & Attr.inverse) !== 0;
           const fg2 = color(inv2 ? (buffer.bg[j] ?? DEFAULT_COLOR) : (buffer.fg[j] ?? DEFAULT_COLOR), inv2 ? defBg : defFg);
           if ((buffer.widths[j] ?? 1) !== 1 || a2 !== attrs || (fg2 !== fg && c2 !== ' ')) break;

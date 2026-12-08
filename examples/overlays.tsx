@@ -38,8 +38,8 @@ function Workspace(): ReactNode {
     toast.success(`Renamed to ${draft.trim()}`);
   };
 
+  // While a dialog is open its focus trap keeps these shortcuts quiet.
   useInput((e) => {
-    if (dialog !== 'none') return;
     if (e.key === 'q') exit();
     if (e.key === 'r') openRename();
     if (e.key === 'd') setDialog('delete');

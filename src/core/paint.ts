@@ -101,7 +101,7 @@ function paintText(buffer: CellBuffer, node: ElementNode, r: Rect, clip: Rect, i
       if (gradient && gl.style.fg === undefined) {
         fgColor = gradientAt(gradient, r.width <= 1 ? 0 : (x - r.x) / (r.width - 1));
       }
-      const style: CellStyle = { fg: solid(buffer, fgColor, x, y), bg: solid(buffer, s.bg, x, y), attrs: attrsOf(s) };
+      const style: CellStyle = { fg: solid(buffer, fgColor, x, y), bg: solid(buffer, s.bg, x, y), attrs: attrsOf(s), link: buffer.linkId(s.href) };
       x += buffer.put(x, y, gl.g, gl.w, style, textClip);
     }
   });

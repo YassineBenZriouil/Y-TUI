@@ -42,3 +42,40 @@ describe('Tooltip', () => {
     expect(t.lastFrame()).toContain('Ctrl+S');
   });
 });
+
+describe('Tooltip focus tracking', () => {
+  it('stays open while focus moves inside the anchor and closes when it leaves', () => {
+    const t = renderTest(
+      <Box flexDirection="column" padding={4}>
+        <Tooltip content="Group tip">
+          <Box gap={1}>
+            <Button>One</Button>
+            <Button>Two</Button>
+          </Box>
+        </Tooltip>
+        <Button>Out</Button>
+      </Box>,
+      { columns: 60, rows: 14 },
+    );
+    t.press('tab');
+    expect(t.lastFrame()).toContain('Group tip');
+    t.press('tab');
+    expect(t.lastFrame()).toContain('Group tip');
+    t.press('tab');
+    expect(t.lastFrame()).not.toContain('Group tip');
+  });
+
+  it('closes when the focused element inside the anchor unmounts', () => {
+    function App({ show }: { show: boolean }) {
+      return (
+        <Box padding={4}>
+          <Tooltip content="Vanishing tip"><Box gap={1}>{show ? <Button autoFocus>Gone</Button> : null}<Button>Stay</Button></Box></Tooltip>
+        </Box>
+      );
+    }
+    const t = renderTest(<App show />, { columns: 60, rows: 14 });
+    expect(t.lastFrame()).toContain('Vanishing tip');
+    t.rerender(<App show={false} />);
+    expect(t.lastFrame()).not.toContain('Vanishing tip');
+  });
+});

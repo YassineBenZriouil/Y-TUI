@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box } from '../../primitives/Box.js';
 import { Text } from '../../primitives/Text.js';
 import { Portal } from '../../primitives/Portal.js';
-import { useFocusManager, useTerminalSize, measureElement } from '../../hooks/hooks.js';
+import { useTerminalSize } from '../../hooks/hooks.js';
 import { useTheme } from '../../theme/ThemeProvider.js';
 import type { ColorValue } from '../../theme/theme.js';
 import type { LayoutRect } from '../../core/events.js';
 import type { YElement } from '../../core/dom.js';
 import { stringWidth } from '../../core/width.js';
-import { Z, rectContains } from '../controls/internal.js';
+import { Z } from '../controls/internal.js';
 
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
 
@@ -51,7 +51,7 @@ export function Tooltip(props: TooltipProps): ReactNode {
   const [hovered, setHovered] = useState(false);
   const [shownByHover, setShownByHover] = useState(false);
   const [measured, setMeasured] = useState<{ width: number; height: number } | null>(null);
-  const { focused } = useFocusManager();
+  const [focusInside, setFocusInside] = useState(false);
 
   useEffect(() => {
     if (!hovered) {
@@ -70,7 +70,6 @@ export function Tooltip(props: TooltipProps): ReactNode {
     };
   }, [hovered, delay]);
 
-  const focusInside = focused !== null && anchor !== null && rectContains(anchor, measureElement(focused));
   const open = !disabled && (props.open ?? (shownByHover || focusInside));
 
   let tip: ReactNode = null;
@@ -142,6 +141,13 @@ export function Tooltip(props: TooltipProps): ReactNode {
         setHovered(false);
       }}
       onLayout={setAnchor}
+      onFocusIn={() => {
+        setFocusInside(true);
+      }}
+      onFocusOut={(e) => {
+        // Focus moving between elements inside the anchor keeps the tip.
+        if (anchorRef.current?.contains(e.relatedTarget) !== true) setFocusInside(false);
+      }}
     >
       {children}
       {tip}

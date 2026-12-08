@@ -15,6 +15,8 @@ export interface SpanStyle {
   dim?: boolean | undefined;
   strikethrough?: boolean | undefined;
   inverse?: boolean | undefined;
+  /** OSC 8 hyperlink target. */
+  href?: string | undefined;
 }
 
 export interface BorderColors {
@@ -37,6 +39,10 @@ export interface BoxEventProps {
   onPaste?: ((event: KeyEvent) => void) | undefined;
   onFocus?: ((event: FocusEvent) => void) | undefined;
   onBlur?: ((event: FocusEvent) => void) | undefined;
+  /** Focus moved to this element or a descendant (bubbles; `relatedTarget` lost focus). */
+  onFocusIn?: ((event: FocusEvent) => void) | undefined;
+  /** Focus left this element or a descendant (bubbles; `relatedTarget` gains focus). */
+  onFocusOut?: ((event: FocusEvent) => void) | undefined;
   onLayout?: ((rect: LayoutRect) => void) | undefined;
 }
 
@@ -82,7 +88,8 @@ export type ElementType = 'ytui-root' | 'ytui-box' | 'ytui-text' | 'ytui-span';
 export interface RootOwner {
   onCommit(): void;
   onAttach(node: ElementNode): void;
-  onDetach(node: ElementNode): void;
+  /** `parent` is the element the node was removed from (already unlinked). */
+  onDetach(node: ElementNode, parent: ElementNode): void;
   onUpdate(node: ElementNode): void;
 }
 
@@ -115,6 +122,8 @@ export interface YElement {
   focus(): void;
   /** Remove keyboard focus from this element if it has it. */
   blur(): void;
+  /** True when `other` is this element or one of its descendants in the host tree (like DOM `Node.contains`). */
+  contains(other: YElement | null | undefined): boolean;
 }
 
 /**
@@ -168,6 +177,16 @@ export class ElementNode implements YElement {
   /** Remove keyboard focus from this element if it has it. */
   blur(): void {
     this.root()?.focusDelegate?.blur(this);
+  }
+
+  /** True when `other` is this element or one of its descendants in the host tree (like DOM `Node.contains`). */
+  contains(other: YElement | null | undefined): boolean {
+    let n: ElementNode | null = other instanceof ElementNode ? other : null;
+    while (n) {
+      if (n === this) return true;
+      n = n.parent;
+    }
+    return false;
   }
 
   /** Root element this node is attached to (null when detached). */
@@ -278,7 +297,7 @@ export class ElementNode implements YElement {
     const owner = this.root()?.owner;
     this.detach(child);
     if (child instanceof ElementNode) {
-      owner?.onDetach(child);
+      owner?.onDetach(child, this);
       child.dispose();
     }
   }

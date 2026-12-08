@@ -125,12 +125,22 @@ export class WheelEvent extends MouseEvent {
   }
 }
 
-/** `focus` / `blur`. Does not bubble. */
+export type FocusEventType = 'focus' | 'blur' | 'focusin' | 'focusout';
+
+/**
+ * Focus changes. `focus` / `blur` fire on the element itself and do not
+ * bubble; `focusin` / `focusout` fire right after them and bubble up the host
+ * tree (like the DOM), so a container can tell when focus enters or leaves it.
+ */
 export class FocusEvent extends YEvent {
-  /** The element losing focus (for `focus`) or gaining it (for `blur`). */
+  /**
+   * The other element involved: the one losing focus (for `focus` /
+   * `focusin`) or gaining it (for `blur` / `focusout`). `null` when focus
+   * comes from or goes to nowhere (or the element was removed).
+   */
   readonly relatedTarget: YElement | null;
 
-  constructor(type: 'focus' | 'blur', target: YElement, relatedTarget: YElement | null) {
+  constructor(type: FocusEventType, target: YElement, relatedTarget: YElement | null) {
     super(type, target);
     this.relatedTarget = relatedTarget;
   }

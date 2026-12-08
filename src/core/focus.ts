@@ -13,12 +13,21 @@ function isHidden(node: ElementNode): boolean {
 }
 
 export function contains(ancestor: ElementNode, node: ElementNode | null): boolean {
-  let n = node;
-  while (n) {
-    if (n === ancestor) return true;
+  return ancestor.contains(node);
+}
+
+/** Fire a bubbling focusin/focusout along the host tree, starting at `from`. */
+function bubbleFocus(event: FocusEvent, from: ElementNode | null, prop: 'onFocusIn' | 'onFocusOut'): void {
+  let n = from;
+  while (n && n.type !== 'ytui-root') {
+    if (event.isPropagationStopped()) return;
+    const h = n.type === 'ytui-box' ? n.boxProps[prop] : undefined;
+    if (typeof h === 'function') {
+      event.currentTarget = n;
+      h(event);
+    }
     n = n.parent;
   }
-  return false;
 }
 
 /**
@@ -28,7 +37,8 @@ export function contains(ancestor: ElementNode, node: ElementNode | null): boole
 export class FocusManager {
   focused: ElementNode | null = null;
   private readonly roots: () => ElementNode[];
-  private readonly traps: { node: ElementNode; restore: ElementNode | null }[] = [];
+  private readonly traps: { node: ElementNode; restore: ElementNode | null; seq: number }[] = [];
+  private seq = 0;
   private readonly listeners = new Set<() => void>();
 
   constructor(roots: () => ElementNode[]) {
@@ -45,6 +55,16 @@ export class FocusManager {
   /** The innermost active trap, if any. */
   get activeTrap(): ElementNode | null {
     return this.traps[this.traps.length - 1]?.node ?? null;
+  }
+
+  /** A monotonically increasing stamp, shared by traps and input listeners (activation order). */
+  stamp(): number {
+    return ++this.seq;
+  }
+
+  /** Activation stamp of the innermost active trap, or null when no trap is active. */
+  get activeTrapSeq(): number | null {
+    return this.traps[this.traps.length - 1]?.seq ?? null;
   }
 
   /** Focusable elements in Tab order, restricted to the active trap. */
@@ -77,8 +97,15 @@ export class FocusManager {
     }
     const prev = this.focused;
     this.focused = node;
-    if (prev) prev.boxProps.onBlur?.(new FocusEvent('blur', prev, node));
-    if (node) node.boxProps.onFocus?.(new FocusEvent('focus', node, prev));
+    // DOM order: blur, focusout, focus, focusin.
+    if (prev) {
+      prev.boxProps.onBlur?.(new FocusEvent('blur', prev, node));
+      if (prev.root() !== null) bubbleFocus(new FocusEvent('focusout', prev, node), prev, 'onFocusOut');
+    }
+    if (node) {
+      node.boxProps.onFocus?.(new FocusEvent('focus', node, prev));
+      bubbleFocus(new FocusEvent('focusin', node, prev), node, 'onFocusIn');
+    }
     this.emit();
     return true;
   }
@@ -131,13 +158,18 @@ export class FocusManager {
     };
     walk(node);
     for (const t of traps) {
-      this.traps.push({ node: t, restore: this.focused });
+      this.traps.push({ node: t, restore: this.focused, seq: this.stamp() });
       if (!contains(t, this.focused)) this.focus(this.order()[0] ?? null);
     }
   }
 
-  /** Called when an element (and its subtree) is detached. */
-  detached(node: ElementNode): void {
+  /**
+   * Called when an element (and its subtree) is detached from `parent`. If it
+   * held focus, focus becomes null and `focusout` (target: the removed
+   * element, `relatedTarget` null) bubbles from `parent` up, so containers
+   * tracking focus-within stay correct. `onBlur` does not fire.
+   */
+  detached(node: ElementNode, parent?: ElementNode): void {
     let restore: ElementNode | null | undefined;
     for (let i = this.traps.length - 1; i >= 0; i--) {
       const t = this.traps[i];
@@ -146,8 +178,10 @@ export class FocusManager {
         this.traps.splice(i, 1);
       }
     }
-    if (contains(node, this.focused)) {
+    const lost = this.focused;
+    if (lost && contains(node, lost)) {
       this.focused = null;
+      if (parent && parent.root() !== null) bubbleFocus(new FocusEvent('focusout', lost, null), parent, 'onFocusOut');
       this.emit();
     }
     if (restore?.root() != null && !contains(node, restore)) {

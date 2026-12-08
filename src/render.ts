@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { StringDecoder } from 'node:string_decoder';
+import { format } from 'node:util';
 import type { CellBuffer } from './core/buffer.js';
 import { detectColorDepth, type ColorDepth } from './core/color.js';
+import { detectHyperlinks } from './core/hyperlinks.js';
 import { InputParser } from './core/input.js';
 import { ansi, diffFrames } from './core/output.js';
 import { getReconciler } from './core/reconciler.js';
@@ -61,6 +63,69 @@ export interface RenderOptions {
   handleProcessEvents?: boolean | undefined;
   /** Process object used for signals and exit. Default the global `process`. */
   process?: ProcessLike | undefined;
+  /**
+   * Emit OSC 8 hyperlinks for `<Text href>`. Default: detected conservatively
+   * from the environment (`FORCE_HYPERLINK=1` / `0` overrides).
+   */
+  hyperlinks?: boolean | undefined;
+  /**
+   * Capture `console.log/info/warn/error/debug` while the app runs so they do
+   * not garble the screen, and print them after the terminal is restored
+   * (log/info/debug to `stdout`, warn/error to `stderr`). Default true.
+   */
+  patchConsole?: boolean | undefined;
+}
+
+const CONSOLE_METHODS = ['log', 'info', 'debug', 'warn', 'error'] as const;
+type ConsoleMethod = (typeof CONSOLE_METHODS)[number];
+
+type ConsoleFn = (...args: unknown[]) => void;
+
+interface ConsolePatch {
+  method: ConsoleMethod;
+  /** What this patch replaced (updated when a patch below it is removed). */
+  original: ConsoleFn;
+  patched: ConsoleFn;
+}
+
+/** Patches currently installed by live `render()` instances. */
+const consolePatches = new Set<ConsolePatch>();
+
+/**
+ * Swap the global console methods for capturing versions. Returns a function
+ * that removes the patch (unlinking it even when another instance patched on
+ * top since) and returns what was captured.
+ */
+function patchConsoleMethods(): () => { stream: 'stdout' | 'stderr'; text: string }[] {
+  const captured: { stream: 'stdout' | 'stderr'; text: string }[] = [];
+  const target = console as unknown as Record<ConsoleMethod, ConsoleFn>;
+  const mine: ConsolePatch[] = [];
+  for (const method of CONSOLE_METHODS) {
+    const patch: ConsolePatch = {
+      method,
+      original: target[method],
+      patched: (...args: unknown[]): void => {
+        captured.push({ stream: method === 'warn' || method === 'error' ? 'stderr' : 'stdout', text: `${format(...args)}\n` });
+      },
+    };
+    target[method] = patch.patched;
+    consolePatches.add(patch);
+    mine.push(patch);
+  }
+  return () => {
+    for (const patch of mine) {
+      consolePatches.delete(patch);
+      if (target[patch.method] === patch.patched) {
+        target[patch.method] = patch.original;
+        continue;
+      }
+      // Someone patched on top of us: splice us out of their chain.
+      for (const other of consolePatches) {
+        if (other.method === patch.method && other.original === patch.patched) other.original = patch.original;
+      }
+    }
+    return captured.splice(0);
+  };
 }
 
 export interface Instance {
@@ -100,6 +165,8 @@ export function render(element: ReactNode, options: RenderOptions = {}): Instanc
   const useMouse = options.mouse ?? true;
   const altScreen = options.altScreen ?? true;
   const handleProcess = options.handleProcessEvents ?? true;
+  const hyperlinks = options.hyperlinks ?? detectHyperlinks(proc.env, stdout.isTTY === true);
+  const unpatchConsole = (options.patchConsole ?? true) ? patchConsoleMethods() : null;
 
   let prev: CellBuffer | null = null;
   let restored = false;
@@ -134,7 +201,7 @@ export function render(element: ReactNode, options: RenderOptions = {}): Instanc
     fps: options.fps ?? 60,
     onFrame: (buffer) => {
       if (restored) return;
-      const diff = diffFrames(prev, buffer, depth);
+      const diff = diffFrames(prev, buffer, depth, { hyperlinks });
       prev = buffer;
       if (diff.length > 0) write(ansi.beginSync + ansi.hideCursor + diff + ansi.endSync);
     },
@@ -202,6 +269,13 @@ export function render(element: ReactNode, options: RenderOptions = {}): Instanc
     out += ansi.disableBracketedPaste + ansi.enableAutowrap + ansi.showCursor;
     if (altScreen) out += ansi.exitAltScreen;
     write(out);
+    if (unpatchConsole) {
+      // Replay what the app logged, now that the normal screen is back.
+      for (const entry of unpatchConsole()) {
+        if (entry.stream === 'stderr') stderr.write(entry.text);
+        else write(entry.text);
+      }
+    }
   };
 
   const crash = (error: unknown): void => {

@@ -13,7 +13,7 @@ export interface AppInternals {
   exit(error?: unknown): void;
   readonly focus: FocusManager;
   readonly overlay: ElementNode;
-  addInputListener(listener: (event: KeyEvent) => void): () => void;
+  addInputListener(listener: (event: KeyEvent) => void, options?: { global?: boolean | undefined }): () => void;
   getSize(): TerminalSize;
   subscribeSize(listener: () => void): () => void;
 }

@@ -111,6 +111,13 @@ export interface LinkProps {
   children?: ReactNode;
   /** Called on click, or Enter / Space while focused. */
   onClick?: (() => void) | undefined;
+  /**
+   * URL emitted as an OSC 8 terminal hyperlink. With `href` and no `onClick`,
+   * a plain click does nothing in the app; the terminal opens the link on
+   * Cmd+click (macOS) or Ctrl+click (some terminals need Shift held while
+   * mouse reporting is on). Where hyperlinks are unsupported it is plain text.
+   */
+  href?: string | undefined;
   disabled?: boolean | undefined;
   /** `hover` (default): underline on hover and focus. `always` or `none`. */
   underline?: 'hover' | 'always' | 'none' | undefined;
@@ -131,7 +138,7 @@ export interface LinkProps {
  * A focusable, clickable text link (no blue: YBZ). It is a box, so place it in
  * a row (`<HStack>`) next to text rather than inside a `<Text>`.
  */
-export function Link({ children, onClick, disabled = false, underline = 'hover', color, hoverColor, focusBg, disabledColor, autoFocus, tabIndex, id }: LinkProps): ReactNode {
+export function Link({ children, onClick, href, disabled = false, underline = 'hover', color, hoverColor, focusBg, disabledColor, autoFocus, tabIndex, id }: LinkProps): ReactNode {
   const { isFocused, focusProps } = useFocus({ autoFocus, disabled, tabIndex, id });
   const [hovered, hoverProps] = useHover();
   const active = !disabled && (hovered || isFocused);
@@ -143,10 +150,10 @@ export function Link({ children, onClick, disabled = false, underline = 'hover',
       flexShrink={0}
       width={stringWidth(label)}
       onClick={
-        disabled
+        disabled || onClick === undefined
           ? undefined
           : () => {
-              onClick?.();
+              onClick();
             }
       }
     >
@@ -155,6 +162,7 @@ export function Link({ children, onClick, disabled = false, underline = 'hover',
         color={disabled ? (disabledColor ?? 'textDisabled') : active ? (hoverColor ?? 'text') : (color ?? 'textSecondary')}
         underline={!disabled && (underline === 'always' || (underline === 'hover' && active))}
         bg={isFocused && !disabled ? (focusBg ?? 'active') : undefined}
+        href={disabled ? undefined : href}
       >
         {label}
       </Text>

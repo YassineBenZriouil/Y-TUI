@@ -68,7 +68,8 @@ export class Renderer {
   dirty = true;
   /** First uncaught render error, if any. */
   error: unknown = undefined;
-  private readonly inputListeners = new Set<(e: KeyEvent) => void>();
+  /** Input listeners in registration order, with their activation stamp. */
+  private readonly inputListeners = new Map<(e: KeyEvent) => void, { seq: number; global: boolean }>();
   private readonly sizeListeners = new Set<() => void>();
   private hovered: ElementNode[] = [];
   private pressed: ElementNode | null = null;
@@ -88,8 +89,8 @@ export class Renderer {
       onAttach: (n: ElementNode) => {
         this.focus.attached(n);
       },
-      onDetach: (n: ElementNode) => {
-        this.detached(n);
+      onDetach: (n: ElementNode, parent: ElementNode) => {
+        this.detached(n, parent);
       },
       onUpdate: (n: ElementNode) => {
         this.focus.updated(n);
@@ -112,8 +113,9 @@ export class Renderer {
       },
       focus: this.focus,
       overlay: this.overlay,
-      addInputListener: (l) => {
-        this.inputListeners.add(l);
+      addInputListener: (l, opts) => {
+        this.inputListeners.delete(l);
+        this.inputListeners.set(l, { seq: this.focus.stamp(), global: opts?.global === true });
         return () => {
           this.inputListeners.delete(l);
         };
@@ -268,8 +270,8 @@ export class Renderer {
     return null;
   }
 
-  private detached(node: ElementNode): void {
-    this.focus.detached(node);
+  private detached(node: ElementNode, parent: ElementNode): void {
+    this.focus.detached(node, parent);
     this.hovered = this.hovered.filter((n) => n !== node && !chain(n).includes(node));
     if (this.pressed && chain(this.pressed).includes(node)) this.pressed = null;
   }
@@ -303,13 +305,7 @@ export class Renderer {
     const target = this.focus.focused;
     const event = new KeyEvent('keydown', target, info);
     this.bubble(event, target, 'onKeyDown');
-    if (!event.propagationStopped) {
-      for (const l of [...this.inputListeners].reverse()) {
-        if (event.isPropagationStopped()) break;
-        event.currentTarget = null;
-        l(event);
-      }
-    }
+    if (!event.propagationStopped) this.runInputListeners(event);
     if (event.defaultPrevented) return;
     if (info.key === 'tab' && !info.ctrl && !info.meta) {
       if (info.shift) this.focus.focusPrevious();
@@ -335,8 +331,20 @@ export class Renderer {
     const event = new KeyEvent('paste', target, { key: 'paste', text, ctrl: false, meta: false, shift: false, sequence: text });
     this.bubble(event, target, 'onPaste');
     if (event.propagationStopped) return;
-    for (const l of [...this.inputListeners].reverse()) {
+    this.runInputListeners(event);
+  }
+
+  /**
+   * Run `useInput` listeners newest first. While a focus trap is active,
+   * listeners registered before it (the app behind a modal) are skipped
+   * unless they are `global`.
+   */
+  private runInputListeners(event: KeyEvent): void {
+    const trapSeq = this.focus.activeTrapSeq;
+    for (const [l, meta] of [...this.inputListeners].reverse()) {
       if (event.isPropagationStopped()) break;
+      if (!this.inputListeners.has(l)) continue;
+      if (trapSeq !== null && !meta.global && meta.seq < trapSeq) continue;
       event.currentTarget = null;
       l(event);
     }

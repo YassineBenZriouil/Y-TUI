@@ -16,10 +16,11 @@ The frozen public API of the core (v0.1). Component authors build on this and no
 render(element, options?) => Instance  // { rerender(el), unmount(), waitUntilExit(): Promise<void> }
 ```
 
-Options: `stdout`, `stdin`, `stderr`, `theme` (default `ybzDark`), `exitOnCtrlC` (true), `colorDepth` (`'truecolor' | '256' | '16' | 'none'`, auto-detected from `FORCE_COLOR`, `NO_COLOR`, `COLORTERM`, `TERM_PROGRAM`, `TERM`), `mouse` (true), `altScreen` (true), `fillBackground` (true), `fps` (60), `handleProcessEvents` (true), `process`.
+Options: `stdout`, `stdin`, `stderr`, `theme` (default `ybzDark`), `exitOnCtrlC` (true), `colorDepth` (`'truecolor' | '256' | '16' | 'none'`, auto-detected from `FORCE_COLOR`, `NO_COLOR`, `COLORTERM`, `TERM_PROGRAM`, `TERM`), `mouse` (true), `altScreen` (true), `fillBackground` (true), `fps` (60), `handleProcessEvents` (true), `process`, `hyperlinks` (OSC 8 output; auto-detected, see `<Text href>`), `patchConsole` (true).
 
 - Full-screen: alternate screen, raw mode, hidden cursor, SGR mouse (click, drag, any-motion hover, wheel), bracketed paste, autowrap off.
 - The terminal is restored on `unmount()`, `useApp().exit()`, Ctrl+C, render errors (printed to stderr, `waitUntilExit` rejects), `uncaughtException` / `unhandledRejection` (printed, exit code 1), `SIGINT` / `SIGTERM` / `SIGHUP` (exit 128+n) and process `exit`. Importing the package has no side effects.
+- Console: with `patchConsole` (default), `console.log/info/debug/warn/error` are captured while the app runs (formatted with `util.format`) and printed once the terminal is restored, on every exit path (log/info/debug to `stdout`, warn/error to `stderr`; on a crash before the error report). The originals are put back on exit; overlapping instances unlink cleanly. Direct `process.stdout.write` is not captured. `renderTest` never patches.
 - Frames are diffed: only changed cells are written, inside synchronized-output markers, at most `fps` per second. Resizing redraws fully.
 - The app is wrapped in a root `Box` (`flexDirection="column"`, full screen, `bg="bg"`, `color="text"`).
 
@@ -32,8 +33,8 @@ Flexbox container. **Default `flexDirection` is `row`** (CSS); the root is a col
 | Layout | `display` (`flex`/`none`), `position` (`relative`/`absolute`), `top right bottom left`, `width height minWidth minHeight maxWidth maxHeight` (cells or `'50%'`; width/height also `'auto'`), `aspectRatio`, `flex`, `flexDirection`, `flexWrap`, `flexGrow`, `flexShrink`, `flexBasis`, `justifyContent`, `alignItems`, `alignSelf`, `alignContent`, `gap rowGap columnGap`, `padding paddingX paddingY paddingTop…`, `margin marginX marginY marginTop…` (number or `'auto'`), `overflow` (`visible`/`hidden`) |
 | Paint | `bg` (alias `backgroundColor`), `backgroundClip` (`border-box` default, `padding-box`), `color` (inherited text colour, like CSS), `borderStyle` (`single rounded double heavy dashed ascii none`), `borderColor`, `borderTopColor borderRightColor borderBottomColor borderLeftColor`, `borderTop borderRight borderBottom borderLeft` (`false` hides a side), `zIndex`, `scrollTop`, `scrollLeft` |
 | Focus | `focusable`, `tabIndex` (>0 first, 0 tree order, -1 click/code only; implies focusable), `autoFocus`, `trapFocus`, `disabled`, `id` |
-| Events | `onClick onMouseDown onMouseUp onMouseMove onMouseEnter onMouseLeave onWheel onKeyDown onPaste onFocus onBlur onLayout`, `pointerEvents` (`auto`/`none`) |
-| Other | `ref` (a `YElement`: `id`, `getRect()`, `focus()`, `blur()`) |
+| Events | `onClick onMouseDown onMouseUp onMouseMove onMouseEnter onMouseLeave onWheel onKeyDown onPaste onFocus onBlur onFocusIn onFocusOut onLayout`, `pointerEvents` (`auto`/`none`) |
+| Other | `ref` (a `YElement`: `id`, `getRect()`, `focus()`, `blur()`, `contains(other)`) |
 
 Rules:
 
@@ -47,7 +48,9 @@ Rules:
 
 ## `<Text>`
 
-Props: `color`, `bg` (alias `backgroundColor`; covers the glyphs only), `bold italic underline dim strikethrough inverse`, `wrap` (`wrap` default, `truncate` = `truncate-end`, `truncate-middle`, `truncate-start`), `align` (`left center right`), `gradient` (two or more colours, horizontal across the text box). A nested `<Text>` is an inline span that inherits and overrides styles (`wrap`, `align` and `gradient` apply to the outer one). `\n` and `<Newline count>` break lines; tabs become 4 spaces; ANSI escapes are stripped. Wide characters (CJK, emoji) take two cells.
+Props: `color`, `bg` (alias `backgroundColor`; covers the glyphs only), `bold italic underline dim strikethrough inverse`, `wrap` (`wrap` default, `truncate` = `truncate-end`, `truncate-middle`, `truncate-start`), `align` (`left center right`), `gradient` (two or more colours, horizontal across the text box), `href` (OSC 8 hyperlink). A nested `<Text>` is an inline span that inherits and overrides styles (`wrap`, `align` and `gradient` apply to the outer one). `\n` and `<Newline count>` break lines; tabs become 4 spaces; ANSI escapes are stripped. Wide characters (CJK, emoji) take two cells.
+
+**Hyperlinks:** `href` makes the glyphs an OSC 8 terminal hyperlink (nested spans inherit it, wrapped lines keep it). The terminal opens it on Cmd+click / Ctrl+click (with mouse reporting on, some terminals need Shift held); the app gets no event for that. `href` does not add an underline itself (style it as you like); `toSVG` draws linked cells underlined and never exports the link. Output: links are emitted only when the `hyperlinks` render option is on; it defaults to `detectHyperlinks(env, isTTY)`, an allow-list (iTerm2 3.1+, WezTerm, VS Code 1.72+, Ghostty, kitty, Alacritty, VTE 0.50.1+, Windows Terminal) that is false for non-TTYs, `TERM=dumb`, `NO_COLOR`, CI, tmux and screen; `FORCE_HYPERLINK=1`/`0` overrides. Each run of linked cells is opened and closed separately; URLs are reduced to printable ASCII (controls dropped, the rest percent-encoded). `Link` (typography) takes `href` too: without `onClick`, clicking it or pressing Enter does nothing in the app.
 
 `<Spacer />` is a `Box` with `flexGrow={1}`.
 
@@ -57,7 +60,7 @@ Renders children into the overlay layer above the app, inside a full-screen, mou
 
 ## Events
 
-Classes: `YEvent` (`type`, `target`, `currentTarget`, `stopPropagation()`, `preventDefault()`, `propagationStopped`, `defaultPrevented`), `KeyEvent` (`key`, `text`, `ctrl`, `meta`, `shift`, `sequence`, `printable`), `MouseEvent` (`x`, `y`, `localX`, `localY`, `button` `left|middle|right|none`, `ctrl`, `meta`, `shift`, `source` `mouse|keyboard`), `WheelEvent` (`deltaX`, `deltaY`: down = +1), `FocusEvent` (`relatedTarget`).
+Classes: `YEvent` (`type`, `target`, `currentTarget`, `stopPropagation()`, `preventDefault()`, `propagationStopped`, `defaultPrevented`), `KeyEvent` (`key`, `text`, `ctrl`, `meta`, `shift`, `sequence`, `printable`), `MouseEvent` (`x`, `y`, `localX`, `localY`, `button` `left|middle|right|none`, `ctrl`, `meta`, `shift`, `source` `mouse|keyboard`), `WheelEvent` (`deltaX`, `deltaY`: down = +1), `FocusEvent` (`type` `focus|blur|focusin|focusout`, `relatedTarget`).
 
 Key names: printable characters are the character itself (`'a'`, `'A'` with `shift`, `'é'`). Named keys: `up down left right home end pageup pagedown insert delete backspace enter escape tab space f1…f12`. Ctrl+letter is `{ key: 'c', ctrl: true }`. `text` is the inserted text (`''` for non-printables and ctrl/meta combos).
 
@@ -65,11 +68,12 @@ Key names: printable characters are the character itself (`'a'`, `'A'` with `shi
 
 1. Ctrl+C exits first when `exitOnCtrlC` is on.
 2. `keydown` goes to the focused element's `onKeyDown`, then bubbles up its ancestors.
-3. Unless propagation was stopped, `useInput` handlers run **newest first** (the most recently mounted or activated). Any of them can stop propagation.
+3. Unless propagation was stopped, `useInput` handlers run **newest first** (the most recently mounted or activated). Any of them can stop propagation. **Trap scoping:** while a `trapFocus` box is active, handlers registered (mounted or re-activated via `isActive`) *before* the innermost trap was activated are skipped, unless they pass `{ global: true }`. So the app behind an open `Modal` hears nothing, while the modal's own handler (registered together with its trap, even when called in the component that renders the trap) still runs. Caveat: a background handler that mounts or re-activates while the trap is open counts as inside it. Paste is scoped the same way.
 4. Unless `preventDefault()` was called: Tab / Shift+Tab move focus, and Enter / Space fire `onClick` (`source: 'keyboard'`, bubbling) on the focused element, only if that element has its own `onClick` (web activation behaviour).
 
 - Paste (bracketed) goes to `onPaste` on the focused chain, then to `useInput` with `event.type === 'paste'`, `key === 'paste'` and `text` set to the whole paste.
 - Mouse: the target is the topmost painted box under the pointer (paint order respects `zIndex`, portals, clipping and `pointerEvents`). `mousedown`, `mouseup`, `mousemove`, `wheel` and `click` bubble. A click fires on the nearest common ancestor of the press and release targets, and is skipped on `disabled` boxes. `mouseenter` and `mouseleave` do not bubble; they fire for each box entering or leaving the hovered chain. A left `mousedown` focuses the nearest focusable ancestor; clicking non-focusable space keeps the current focus. `preventDefault()` on `mousedown` skips that.
+- Focus events: on every focus change, in DOM order, `blur` (old element), `focusout` (bubbles from the old element), `focus` (new element), `focusin` (bubbles from the new element). `onFocus`/`onBlur` do not bubble; `onFocusIn`/`onFocusOut` do (with `stopPropagation()` and `currentTarget`), so a container can track focus-within: `onFocusOut={(e) => { if (!ref.current?.contains(e.relatedTarget)) close(); }}`. When the focused element unmounts, focus becomes `null` and `focusout` (target: the removed element, `relatedTarget: null`) bubbles from its former parent; `onBlur` does not fire.
 - Bubbling follows the **host tree**. Content in a `<Portal>` bubbles up to the portal layer, not to the React parent of the `<Portal>`.
 
 ## Focus
@@ -81,7 +85,7 @@ Tab order: positive `tabIndex` ascending, then tree order (main tree, then overl
 | Hook | Returns |
 |---|---|
 | `useApp()` | `{ exit(error?) }` |
-| `useInput(handler, { isActive? })` | — (handler receives a `KeyEvent`) |
+| `useInput(handler, { isActive?, global? })` | — (handler receives a `KeyEvent`; see dispatch step 3 for trap scoping and `global`) |
 | `useFocus({ autoFocus?, disabled?, tabIndex?, id? })` | `{ isFocused, focusProps, ref, focus(), blur() }`. Spread `focusProps` (`ref`, `focusable`, …) on a `Box`. |
 | `useFocusManager()` | `{ focused, focusNext(), focusPrevious(), focus(id or element), blur() }` |
 | `useHover()` | `[hovered, { onMouseEnter, onMouseLeave }]` |
@@ -115,7 +119,7 @@ Tab order: positive `tabIndex` ascending, then tree order (main tree, then overl
 
 ## Utilities
 
-`stringWidth`, `graphemes`, `stripAnsi`, `wrapText(text, width, mode)`, `BORDERS` (glyph sets per `BorderStyle`), `parseColor`, `mix`, `gradientAt`, `detectColorDepth`. Types: `BoxProps`, `TextProps`, `LayoutProps`, `Dimension`, `BorderStyle`, `TextWrap`, `ColorValue`, `Theme`, `ThemeColors`, `YElement`, `LayoutRect`, `KeyInfo`, `MouseButton`, `RGBA`, `ColorDepth`.
+`stringWidth`, `graphemes`, `stripAnsi`, `wrapText(text, width, mode)`, `BORDERS` (glyph sets per `BorderStyle`), `parseColor`, `mix`, `gradientAt`, `detectColorDepth`, `detectHyperlinks`. Types: `FocusEventType`, `HyperlinkEnv`, `BoxProps`, `TextProps`, `LayoutProps`, `Dimension`, `BorderStyle`, `TextWrap`, `ColorValue`, `Theme`, `ThemeColors`, `YElement`, `LayoutRect`, `KeyInfo`, `MouseButton`, `RGBA`, `ColorDepth`.
 
 ## Testing: `@ybz/ytui/testing`
 
@@ -128,7 +132,7 @@ Every interaction is synchronous: it is dispatched through the real input parser
 | Method | |
 |---|---|
 | `lastFrame()` | plain text, trailing spaces trimmed per line |
-| `cell(x, y)` | `{ char, width, fg, bg, bold, dim, italic, underline, inverse, strikethrough }` (colours `#rrggbb` or `null`) |
+| `cell(x, y)` | `{ char, width, fg, bg, bold, dim, italic, underline, inverse, strikethrough, href }` (colours `#rrggbb` or `null`; `href` the OSC 8 link or `null`) |
 | `buffer()` | the raw `CellBuffer` |
 | `find(text)` | `{ x, y }` of the first match |
 | `press(...keys)` | `'a'`, `'enter'`, `'tab'`, `'shift+tab'`, `'ctrl+c'`, `'meta+x'`, `'ctrl+right'`, `'pagedown'`, `'f5'`, `'escape'`, `'space'`, … |

@@ -22,6 +22,8 @@ export interface CellStyle {
   fg: PackedColor;
   bg: PackedColor;
   attrs: number;
+  /** Hyperlink id from `CellBuffer.linkId()` (0 or undefined = no link). */
+  link?: number | undefined;
 }
 
 /** A single cell as exposed by the testing API. */
@@ -33,6 +35,8 @@ export interface Cell {
   fg: PackedColor;
   bg: PackedColor;
   attrs: number;
+  /** OSC 8 hyperlink target, or null. */
+  href: string | null;
 }
 
 export function intersect(a: Rect, b: Rect): Rect {
@@ -56,6 +60,11 @@ export class CellBuffer {
   readonly fg: Int32Array;
   readonly bg: Int32Array;
   readonly attrs: Uint8Array;
+  /** Per-cell hyperlink id (0 = none); ids index `linkUrls` (1-based). */
+  readonly links: Uint32Array;
+  /** Hyperlink URLs by id - 1. */
+  readonly linkUrls: string[] = [];
+  private readonly linkIds = new Map<string, number>();
   /** Colour assumed under "default" cells when blending translucent fills. */
   baseBg: PackedColor = 0x000000;
   baseFg: PackedColor = 0xffffff;
@@ -69,6 +78,25 @@ export class CellBuffer {
     this.fg = new Int32Array(n).fill(DEFAULT_COLOR);
     this.bg = new Int32Array(n).fill(DEFAULT_COLOR);
     this.attrs = new Uint8Array(n);
+    this.links = new Uint32Array(n);
+  }
+
+  /** Intern a hyperlink URL and return its id (0 for an empty URL). */
+  linkId(url: string | undefined): number {
+    if (url === undefined || url === '') return 0;
+    let id = this.linkIds.get(url);
+    if (id === undefined) {
+      this.linkUrls.push(url);
+      id = this.linkUrls.length;
+      this.linkIds.set(url, id);
+    }
+    return id;
+  }
+
+  /** The hyperlink URL of the cell at index `i`, or undefined. */
+  hrefAt(i: number): string | undefined {
+    const id = this.links[i] ?? 0;
+    return id === 0 ? undefined : this.linkUrls[id - 1];
   }
 
   get bounds(): Rect {
@@ -88,6 +116,7 @@ export class CellBuffer {
       fg: this.fg[i] ?? DEFAULT_COLOR,
       bg: this.bg[i] ?? DEFAULT_COLOR,
       attrs: this.attrs[i] ?? 0,
+      href: this.hrefAt(i) ?? null,
     };
   }
 
@@ -98,14 +127,18 @@ export class CellBuffer {
     if (w === 0 && x > 0) {
       this.chars[i - 1] = ' ';
       this.widths[i - 1] = 1;
+      this.links[i - 1] = 0;
       this.chars[i] = ' ';
       this.widths[i] = 1;
+      this.links[i] = 0;
     } else if (w === 2) {
       this.chars[i] = ' ';
       this.widths[i] = 1;
+      this.links[i] = 0;
       if (x + 1 < this.width) {
         this.chars[i + 1] = ' ';
         this.widths[i + 1] = 1;
+        this.links[i + 1] = 0;
       }
     }
   }
@@ -134,6 +167,7 @@ export class CellBuffer {
     this.fg[i] = style.fg;
     if (style.bg !== DEFAULT_COLOR) this.bg[i] = style.bg;
     this.attrs[i] = style.attrs;
+    this.links[i] = style.link ?? 0;
     if (width === 2) {
       this.chars[i + 1] = '';
       this.widths[i + 1] = 0;
@@ -141,6 +175,7 @@ export class CellBuffer {
       this.fg[i + 1] = style.fg;
       this.bg[i + 1] = this.bg[i] ?? DEFAULT_COLOR;
       this.attrs[i + 1] = style.attrs;
+      this.links[i + 1] = style.link ?? 0;
     }
     return w;
   }
@@ -176,6 +211,7 @@ export class CellBuffer {
           this.bg[i] = packed;
           this.fg[i] = DEFAULT_COLOR;
           this.attrs[i] = 0;
+          this.links[i] = 0;
         } else {
           this.bg[i] = blend(this.bg[i] ?? DEFAULT_COLOR, color, this.baseBg);
           this.fg[i] = blend(this.fg[i] ?? DEFAULT_COLOR, color, this.baseFg);
@@ -191,6 +227,8 @@ export class CellBuffer {
     b.fg.set(this.fg);
     b.bg.set(this.bg);
     b.attrs.set(this.attrs);
+    b.links.set(this.links);
+    for (const url of this.linkUrls) b.linkId(url);
     b.baseBg = this.baseBg;
     b.baseFg = this.baseFg;
     return b;

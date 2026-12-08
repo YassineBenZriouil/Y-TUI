@@ -1,5 +1,6 @@
 import { Attr, type CellBuffer } from './buffer.js';
 import { DEFAULT_COLOR, sgrColor, type ColorDepth } from './color.js';
+import { OSC8_CLOSE, osc8Open } from './hyperlinks.js';
 
 const ESC = '\u001B';
 
@@ -38,8 +39,27 @@ export function sgr(fg: number, bg: number, attrs: number, depth: ColorDepth): s
   return `${ESC}[${parts.join(';')}m`;
 }
 
+function sameLink(a: CellBuffer, b: CellBuffer, i: number): boolean {
+  const x = a.links[i] ?? 0;
+  const y = b.links[i] ?? 0;
+  if (x === 0 || y === 0) return x === y;
+  return a.hrefAt(i) === b.hrefAt(i);
+}
+
 function sameCell(a: CellBuffer, b: CellBuffer, i: number): boolean {
-  return a.chars[i] === b.chars[i] && a.fg[i] === b.fg[i] && a.bg[i] === b.bg[i] && a.attrs[i] === b.attrs[i] && a.widths[i] === b.widths[i];
+  return (
+    a.chars[i] === b.chars[i] &&
+    a.fg[i] === b.fg[i] &&
+    a.bg[i] === b.bg[i] &&
+    a.attrs[i] === b.attrs[i] &&
+    a.widths[i] === b.widths[i] &&
+    sameLink(a, b, i)
+  );
+}
+
+export interface DiffOptions {
+  /** Emit OSC 8 hyperlinks for cells that carry one. Default false. */
+  hyperlinks?: boolean | undefined;
 }
 
 /**
@@ -47,7 +67,10 @@ function sameCell(a: CellBuffer, b: CellBuffer, i: number): boolean {
  * showing `next`. Only changed cells are written. With `prev` null (or a size
  * change) the whole screen is redrawn.
  */
-export function diffFrames(prev: CellBuffer | null, next: CellBuffer, depth: ColorDepth): string {
+export function diffFrames(prev: CellBuffer | null, next: CellBuffer, depth: ColorDepth, options: DiffOptions = {}): string {
+  const links = options.hyperlinks === true;
+  /** URL of the hyperlink currently open in the terminal ('' = none). */
+  let open = '';
   const full = prev?.width !== next.width || prev.height !== next.height;
   let out = full ? ansi.reset + ansi.clearScreen : '';
   let cx = -1;
@@ -62,7 +85,23 @@ export function diffFrames(prev: CellBuffer | null, next: CellBuffer, depth: Col
       // A wide char must be rewritten if its right half changed underneath.
       if (!changed && w === 2 && x + 1 < next.width) changed = !sameCell(prev as CellBuffer, next, i + 1);
       if (!changed) continue;
-      if (cx !== x || cy !== y) out += ansi.moveTo(x, y);
+      if (cx !== x || cy !== y) {
+        // Hyperlinks stay open across cursor moves: close at the end of each run.
+        if (open !== '') {
+          out += OSC8_CLOSE;
+          open = '';
+        }
+        out += ansi.moveTo(x, y);
+      }
+      if (links) {
+        const href = next.hrefAt(i) ?? '';
+        if (href !== open) {
+          if (open !== '') out += OSC8_CLOSE;
+          const seq = href === '' ? '' : osc8Open(href);
+          out += seq;
+          open = seq === '' ? '' : href;
+        }
+      }
       const s = sgr(next.fg[i] ?? DEFAULT_COLOR, next.bg[i] ?? DEFAULT_COLOR, next.attrs[i] ?? 0, depth);
       if (s !== style) {
         out += s;
@@ -74,5 +113,6 @@ export function diffFrames(prev: CellBuffer | null, next: CellBuffer, depth: Col
     }
   }
   if (out.length === 0) return '';
+  if (open !== '') out += OSC8_CLOSE;
   return out + ansi.reset;
 }

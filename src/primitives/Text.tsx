@@ -21,6 +21,13 @@ export interface TextProps {
   dim?: boolean | undefined;
   strikethrough?: boolean | undefined;
   inverse?: boolean | undefined;
+  /**
+   * Make the text an OSC 8 terminal hyperlink (Cmd/Ctrl+click opens it in
+   * terminals that support it; elsewhere it is plain text). Inherited by
+   * nested spans. Does not add an underline by itself; SVG export draws
+   * linked text underlined.
+   */
+  href?: string | undefined;
   /** Overflow handling: word wrap (default) or an ellipsis at the end, middle or start. Outer `<Text>` only. */
   wrap?: TextWrap | undefined;
   /** Horizontal alignment of lines inside the text box. Outer `<Text>` only. */
@@ -42,6 +49,7 @@ export function Text(props: TextProps): ReactNode {
     dim: props.dim,
     strikethrough: props.strikethrough,
     inverse: props.inverse,
+    href: props.href,
   };
   if (nested) {
     const span: SpanHostProps = { style };

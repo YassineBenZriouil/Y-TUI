@@ -32,7 +32,7 @@ export type { Theme, ThemeColors, ThemeColorToken, ColorValue, DeepPartial } fro
 
 // Events and element types
 export { YEvent, KeyEvent, MouseEvent, WheelEvent, FocusEvent } from './core/events.js';
-export type { LayoutRect, MouseEventType } from './core/events.js';
+export type { LayoutRect, MouseEventType, FocusEventType } from './core/events.js';
 export type { YElement } from './core/dom.js';
 export type { KeyInfo, MouseButton } from './core/input.js';
 
@@ -45,6 +45,8 @@ export { wrapText } from './core/text-layout.js';
 export { stringWidth, graphemes, stripAnsi } from './core/width.js';
 export type { RGBA, ColorDepth } from './core/color.js';
 export { parseColor, detectColorDepth, mix, gradientAt } from './core/color.js';
+export { detectHyperlinks } from './core/hyperlinks.js';
+export type { HyperlinkEnv } from './core/hyperlinks.js';
 export * from './components/layout/index.js';
 export * from './components/typography/index.js';
 export * from './components/controls/index.js';

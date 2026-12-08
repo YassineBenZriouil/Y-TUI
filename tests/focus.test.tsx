@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { Box, Portal, Text, useFocus, useFocusManager, useInput, type FocusManagerApi } from '../src/index.js';
+import { Box, Portal, Text, useFocus, useFocusManager, useInput, type FocusEvent, type FocusManagerApi, type YElement } from '../src/index.js';
 import { renderTest } from '../src/testing/index.js';
 
 function Item({ id, autoFocus, tabIndex, disabled }: { id: string; autoFocus?: boolean; tabIndex?: number; disabled?: boolean }): ReactNode {
@@ -194,5 +194,100 @@ describe('focus traps', () => {
     expect(t.focused()?.id).toBe('i1');
     t.rerender(<Nested inner={false} />);
     expect(t.focused()?.id).toBe('o1');
+  });
+});
+
+describe('contains, focusin and focusout', () => {
+  it('YElement.contains follows the host tree and includes the element itself', () => {
+    let outer: YElement | null = null;
+    let inner: YElement | null = null;
+    let other: YElement | null = null;
+    function App(): ReactNode {
+      return (
+        <Box flexDirection="column">
+          <Box ref={(el) => { outer = el; }}>
+            <Box ref={(el) => { inner = el; }} />
+          </Box>
+          <Box ref={(el) => { other = el; }} />
+        </Box>
+      );
+    }
+    renderTest(<App />, { columns: 5, rows: 3 });
+    const o = outer as YElement | null;
+    const i = inner as YElement | null;
+    expect(o?.contains(i)).toBe(true);
+    expect(o?.contains(o)).toBe(true);
+    expect(i?.contains(o)).toBe(false);
+    expect(o?.contains(other)).toBe(false);
+    expect(o?.contains(null)).toBe(false);
+  });
+
+  it('fires blur, focusout, focus, focusin in order; focusin/out bubble with relatedTarget', () => {
+    const log: string[] = [];
+    const name = (el: YElement | null): string => el?.id ?? 'null';
+    const on = (tag: string) => ({
+      onFocusIn: (e: FocusEvent) => log.push(`${tag}.focusin ${name(e.target)} from ${name(e.relatedTarget)}`),
+      onFocusOut: (e: FocusEvent) => log.push(`${tag}.focusout ${name(e.target)} to ${name(e.relatedTarget)}`),
+    });
+    const t = renderTest(
+      <Box id="root" flexDirection="column" {...on('root')}>
+        <Box id="groupA" flexDirection="column" {...on('groupA')}>
+          <Box id="a1" focusable onFocus={() => log.push('a1.focus')} onBlur={() => log.push('a1.blur')}><Text>a1</Text></Box>
+          <Box id="a2" focusable><Text>a2</Text></Box>
+        </Box>
+        <Box id="b1" focusable onFocus={() => log.push('b1.focus')}><Text>b1</Text></Box>
+      </Box>,
+      { columns: 5, rows: 3 },
+    );
+    t.press('tab');
+    expect(log).toEqual(['a1.focus', 'groupA.focusin a1 from null', 'root.focusin a1 from null']);
+    log.length = 0;
+    t.press('tab');
+    expect(log).toEqual([
+      'a1.blur',
+      'groupA.focusout a1 to a2',
+      'root.focusout a1 to a2',
+      'groupA.focusin a2 from a1',
+      'root.focusin a2 from a1',
+    ]);
+    log.length = 0;
+    t.press('tab');
+    expect(log).toEqual(['groupA.focusout a2 to b1', 'root.focusout a2 to b1', 'b1.focus', 'root.focusin b1 from a2']);
+  });
+
+  it('stopPropagation stops focusin bubbling; currentTarget is the listening box', () => {
+    const log: string[] = [];
+    const t = renderTest(
+      <Box id="outer" onFocusIn={() => log.push('outer')}>
+        <Box
+          id="inner"
+          onFocusIn={(e) => {
+            log.push(`inner:${e.currentTarget?.id ?? ''}`);
+            e.stopPropagation();
+          }}
+        >
+          <Box id="x" focusable><Text>x</Text></Box>
+        </Box>
+      </Box>,
+      { columns: 5, rows: 1 },
+    );
+    t.press('tab');
+    expect(log).toEqual(['inner:inner']);
+  });
+
+  it('fires focusout on the surviving ancestors when the focused element unmounts', () => {
+    const log: string[] = [];
+    function App({ show }: { show: boolean }): ReactNode {
+      return (
+        <Box id="wrap" onFocusOut={(e) => log.push(`out ${e.target?.id ?? ''} to ${e.relatedTarget?.id ?? 'null'}`)}>
+          {show ? <Item id="gone" autoFocus /> : null}
+        </Box>
+      );
+    }
+    const t = renderTest(<App show />, { columns: 8, rows: 1 });
+    expect(t.focused()?.id).toBe('gone');
+    t.rerender(<App show={false} />);
+    expect(t.focused()).toBeNull();
+    expect(log).toEqual(['out gone to null']);
   });
 });

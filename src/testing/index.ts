@@ -38,6 +38,8 @@ export interface TestCell {
   underline: boolean;
   inverse: boolean;
   strikethrough: boolean;
+  /** OSC 8 hyperlink target (`<Text href>`), or null. */
+  href: string | null;
 }
 
 export interface MouseOptions {
@@ -119,6 +121,7 @@ function toTestCell(c: Cell): TestCell {
     underline: (c.attrs & Attr.underline) !== 0,
     inverse: (c.attrs & Attr.inverse) !== 0,
     strikethrough: (c.attrs & Attr.strikethrough) !== 0,
+    href: c.href,
   };
 }
 

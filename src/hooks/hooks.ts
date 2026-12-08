@@ -17,6 +17,11 @@ export function useApp(): UseAppResult {
 export interface UseInputOptions {
   /** Disable the handler without unmounting. Default true. */
   isActive?: boolean | undefined;
+  /**
+   * Keep receiving keys while a focus trap (an open `Modal`) is active even
+   * though this handler was registered before it. Default false.
+   */
+  global?: boolean | undefined;
 }
 
 /**
@@ -26,18 +31,28 @@ export interface UseInputOptions {
  * can intercept keys before the app below it. Call
  * `event.stopPropagation()` to hide the key from later handlers and
  * `event.preventDefault()` to cancel defaults (Tab focus cycling, Enter/Space click).
+ *
+ * Focus traps scope input: while a `trapFocus` box is mounted (an open
+ * `Modal`), handlers registered before the trap was activated do not run, so
+ * background shortcuts stay quiet. Handlers mounted or activated together
+ * with or after the trap (the modal's own) still run. Pass `{ global: true }`
+ * to opt out.
  */
 export function useInput(handler: (event: KeyEvent) => void, options: UseInputOptions = {}): void {
   const app = useAppInternals();
   const ref = useRef(handler);
   ref.current = handler;
   const active = options.isActive ?? true;
+  const global = options.global ?? false;
   useEffect(() => {
     if (!active) return undefined;
-    return app.addInputListener((e) => {
-      ref.current(e);
-    });
-  }, [app, active]);
+    return app.addInputListener(
+      (e) => {
+        ref.current(e);
+      },
+      { global },
+    );
+  }, [app, active, global]);
 }
 
 /** Current terminal size; re-renders on resize. */
