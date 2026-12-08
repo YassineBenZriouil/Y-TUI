@@ -13,7 +13,7 @@ export type BootLine = string | { label: string; status?: string | null | undefi
 export const DEFAULT_BOOT_LINES: readonly BootLine[] = ['CORE', 'LAYOUT', 'THEME', 'INPUT', 'COMPONENTS'];
 
 export interface BootSequenceProps {
-  /** First line. Default `YTUI SYSTEM v0.1.0`. */
+  /** First line. Default `Y-TUI SYSTEM v0.1.0`. */
   title?: string | undefined;
   /** Optional second line under the title. */
   subtitle?: string | undefined;
@@ -86,7 +86,7 @@ function normalise(line: BootLine): { label: string; status: string | null } {
  * ```
  */
 export function BootSequence({
-  title = 'YTUI SYSTEM v0.1.0',
+  title = 'Y-TUI SYSTEM v0.1.0',
   subtitle,
   memory = 65536,
   loadingText = '> LOADING MODULES…',

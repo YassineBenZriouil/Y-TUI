@@ -116,7 +116,7 @@ function getConfig(): ReturnType<typeof Yoga.Config.create> {
   return config;
 }
 
-/** Create a yoga node with YTUI's (web-like) defaults. */
+/** Create a yoga node with Y-TUI's (web-like) defaults. */
 export function createYogaNode(): YogaNode {
   liveNodes++;
   return Yoga.Node.create(getConfig());
@@ -128,7 +128,7 @@ export function freeYogaNode(node: YogaNode): void {
   node.free();
 }
 
-/** Number of yoga nodes currently allocated by YTUI (for leak tests). */
+/** Number of yoga nodes currently allocated by Y-TUI (for leak tests). */
 export function liveYogaNodes(): number {
   return liveNodes;
 }

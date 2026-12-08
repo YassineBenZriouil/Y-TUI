@@ -1,10 +1,10 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/hero-light.png">
-  <img alt="The YTUI component gallery running in a terminal: big block type, cards, a live counter and a sidebar" src="docs/screenshots/hero-dark.png">
+  <img alt="The Y-TUI component gallery running in a terminal: big block type, cards, a live counter and a sidebar" src="docs/screenshots/hero-dark.png">
 </picture>
 
-# YTUI
+# Y-TUI
 
 **React for the terminal.** Build full-screen terminal apps with cards, big type, inputs, charts and overlays, and use them with the mouse and keyboard the way you would a web page.
 
@@ -22,13 +22,13 @@
 Not on npm yet. Install it straight from the repository (it builds itself on install):
 
 ```bash
-npm install git+https://github.com/YassineBenZriouil/YTUI.git react
+npm install git+https://github.com/YassineBenZriouil/Y-TUI.git react
 ```
 
 Once it is published to npm:
 
 ```bash
-npm install @ybz/ytui react
+npm install @ybz/y-tui react
 ```
 
 - Node.js 20 or later.
@@ -41,7 +41,7 @@ npm install @ybz/ytui react
 ```tsx
 // app.tsx
 import { useState } from 'react';
-import { Box, Button, Card, Heading, Paragraph, render, useApp, useInput } from '@ybz/ytui';
+import { Box, Button, Card, Heading, Paragraph, render, useApp, useInput } from '@ybz/y-tui';
 
 function App() {
   const { exit } = useApp();
@@ -102,7 +102,7 @@ Every component is live in the gallery example (`npm run example -- gallery` in 
 
 ## Components
 
-All components are exported from `@ybz/ytui`. See [docs/COMPONENTS.md](docs/COMPONENTS.md) for every prop.
+All components are exported from `@ybz/y-tui`. See [docs/COMPONENTS.md](docs/COMPONENTS.md) for every prop.
 
 | Group | Components |
 |---|---|
@@ -128,7 +128,7 @@ Props follow web conventions: `variant`, `size`, `disabled`, `autoFocus`, `onCli
 The default theme is `ybzDark`. `ybzLight` is also built in. Pass a theme to `render`, or wrap any subtree in a `ThemeProvider`. Providers can be nested.
 
 ```tsx
-import { createTheme, render, ThemeProvider, ybzDark } from '@ybz/ytui';
+import { createTheme, render, ThemeProvider, ybzDark } from '@ybz/y-tui';
 
 const dusk = createTheme(ybzDark, {
   name: 'dusk',
@@ -152,7 +152,7 @@ Every component also has props for the colours it paints. Override them for one 
 ```tsx
 <Button variant="primary" bg="#7ee0d2" color="black">Deploy</Button>
 <Card title="Usage" bg="rgba(255,255,255,0.04)" borderColor="#353d74" titleColor="#ffb86b">…</Card>
-<BigText gradient={['#ffb86b', '#ff6fa8', '#9d8cff']}>YTUI</BigText>
+<BigText gradient={['#ffb86b', '#ff6fa8', '#9d8cff']}>Y-TUI</BigText>
 ```
 
 Theme tokens: `bg`, `recessed`, `surface`, `card`, `elevated`, `border`, `borderSubtle`, `borderInput`, `hover`, `active`, `text`, `textSecondary`, `textTertiary`, `textMuted`, `textGhost`, `textDisabled`, `placeholder`, `primary`, `primaryText`, `danger`, `dangerText`, `focusRing`, `scrim`, `selection`, `selectionText`, `iconActive`, `iconInactive`. Their dark and light values are listed in [docs/CORE-CONTRACT.md](docs/CORE-CONTRACT.md#theme). In the defaults, red (`danger`) is used only for errors.
@@ -162,7 +162,7 @@ Output is downsampled to the terminal's colour depth. Depth is detected from `CO
 ## Events and focus
 
 ```tsx
-import { Box, Text, useFocus, useInput } from '@ybz/ytui';
+import { Box, Text, useFocus, useInput } from '@ybz/y-tui';
 
 function Row({ label, onOpen }: { label: string; onOpen: () => void }) {
   const { isFocused, focusProps } = useFocus();
@@ -202,12 +202,12 @@ function Shortcuts({ openPalette }: { openPalette: () => void }) {
 
 ## Testing
 
-`@ybz/ytui/testing` renders into memory with no terminal. Every interaction goes through the real input parser and returns once the frame is painted.
+`@ybz/y-tui/testing` renders into memory with no terminal. Every interaction goes through the real input parser and returns once the frame is painted.
 
 ```tsx
 import { expect, test } from 'vitest';
-import { Button } from '@ybz/ytui';
-import { renderTest } from '@ybz/ytui/testing';
+import { Button } from '@ybz/y-tui';
+import { renderTest } from '@ybz/y-tui/testing';
 
 test('counts clicks', () => {
   let clicks = 0;

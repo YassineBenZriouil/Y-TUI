@@ -1,4 +1,4 @@
-# YTUI core contract
+# Y-TUI core contract
 
 The frozen public API of the core (v0.1). Component authors build on this and nothing else. If something you need is missing, extend the core deliberately; never reach into `src/core/*` internals from a component.
 
@@ -133,7 +133,7 @@ Time belongs to the renderer. Every timer and animation in a component goes thro
 
 `stringWidth`, `graphemes`, `stripAnsi`, `wrapText(text, width, mode)`, `BORDERS` (glyph sets per `BorderStyle`), `parseColor`, `mix`, `gradientAt`, `detectColorDepth`, `detectHyperlinks`. `easings`, `detectReducedMotion(env)`. Types: `Easing`, `EasingName`, `UseAnimationOptions`, `Animation`, `FocusEventType`, `HyperlinkEnv`, `BoxProps`, `TextProps`, `LayoutProps`, `Dimension`, `BorderStyle`, `TextWrap`, `ColorValue`, `Theme`, `ThemeColors`, `YElement`, `LayoutRect`, `KeyInfo`, `MouseButton`, `RGBA`, `ColorDepth`.
 
-## Testing: `@ybz/ytui/testing`
+## Testing: `@ybz/y-tui/testing`
 
 ```ts
 const t = renderTest(<App />, { columns: 80, rows: 24, theme?, fillBackground?, exitOnCtrlC?, reducedMotion? });

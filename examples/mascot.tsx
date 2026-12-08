@@ -27,7 +27,7 @@ const MOODS: { mood: MascotMood; say: string }[] = [
 const SIZES: MascotSize[] = ['lg', 'md', 'sm'];
 const THEMES: Theme[] = [ybzDark, phosphorAmber, phosphorGreen];
 
-/** Bit, the YTUI mascot: every mood and size, plus the opt-in phosphor themes. */
+/** Bit, the Y-TUI mascot: every mood and size, plus the opt-in phosphor themes. */
 export default function MascotExample(): ReactNode {
   const { exit } = useApp();
   const [index, setIndex] = useState(0);

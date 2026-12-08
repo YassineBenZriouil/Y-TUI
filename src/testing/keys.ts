@@ -46,5 +46,5 @@ export function encodeKey(spec: string): string {
     }
     return (meta ? ESC : '') + ch;
   }
-  throw new Error(`YTUI testing: unknown key "${spec}"`);
+  throw new Error(`Y-TUI testing: unknown key "${spec}"`);
 }

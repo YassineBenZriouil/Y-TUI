@@ -43,7 +43,7 @@ function hexByte(n: number): string {
 
 function shade(hex: string, level: number): string {
   const v = /^#?([0-9a-f]{6})$/i.exec(hex)?.[1];
-  if (v === undefined) throw new TypeError(`YTUI: phosphor colour must be #rrggbb, got "${hex}".`);
+  if (v === undefined) throw new TypeError(`Y-TUI: phosphor colour must be #rrggbb, got "${hex}".`);
   const n = Number.parseInt(v, 16);
   return `#${hexByte(((n >> 16) & 255) * level)}${hexByte(((n >> 8) & 255) * level)}${hexByte((n & 255) * level)}`;
 }

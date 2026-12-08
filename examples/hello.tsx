@@ -44,7 +44,7 @@ function Dialog({ onClose }: { onClose: () => void }): ReactNode {
   );
 }
 
-/** A tiny YTUI app: a card, two buttons, a counter and a modal. */
+/** A tiny Y-TUI app: a card, two buttons, a counter and a modal. */
 export default function Hello(): ReactNode {
   const { exit } = useApp();
   const [count, setCount] = useState(0);
@@ -54,7 +54,7 @@ export default function Hello(): ReactNode {
   });
   return (
     <Box flexDirection="column" padding={2} gap={1}>
-      <Text bold>YTUI</Text>
+      <Text bold>Y-TUI</Text>
       <Box flexDirection="column" bg="card" backgroundClip="padding-box" borderStyle="rounded" borderColor="borderInput" paddingX={2} paddingY={1} gap={1} width={56}>
         <Box>
           <Text color="textTertiary">CLICKS</Text>

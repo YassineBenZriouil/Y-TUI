@@ -35,7 +35,7 @@ interface Section extends NavItem {
 }
 
 const SECTIONS: readonly Section[] = [
-  { label: 'Overview', icon: '⌂', description: 'What YTUI is, how to install it, and a live counter.', Component: Overview },
+  { label: 'Overview', icon: '⌂', description: 'What Y-TUI is, how to install it, and a live counter.', Component: Overview },
   { label: 'Typography', icon: '¶', group: 'Basics', description: 'Big block type, headings, body copy, code, keys and links.', Component: Typography },
   { label: 'Layout', icon: '▦', group: 'Basics', description: 'Flexbox stacks, responsive grids, dividers and scroll views.', Component: Layout },
   { label: 'Cards', icon: '▢', group: 'Basics', description: 'Default, outlined and elevated cards, and selectable ones.', Component: Cards },
@@ -150,7 +150,7 @@ function Boot({ onDone }: { onDone: () => void }): ReactNode {
   return (
     <Box flexDirection="column" width="100%" height="100%" bg="bg" color="text" paddingX={3} paddingY={1}>
       <BootSequence
-        title="YTUI SYSTEM v0.1.0"
+        title="Y-TUI SYSTEM v0.1.0"
         subtitle="COMPONENT GALLERY"
         lines={BOOT_LINES}
         {...BOOT_TIMING}
@@ -164,7 +164,7 @@ function Boot({ onDone }: { onDone: () => void }): ReactNode {
 }
 
 /**
- * The YTUI component gallery: every component, live. `npm run example -- gallery`.
+ * The Y-TUI component gallery: every component, live. `npm run example -- gallery`.
  * It boots like an old workstation (any key skips; reduced motion skips it). ↑↓ or click the
  * sidebar, 1-9 and 0 jump to a section, Tab moves into a section, Esc returns to the sidebar,
  * t cycles Dark / Light / Dusk (a createTheme custom theme) / Amber / Green (phosphor), q quits.

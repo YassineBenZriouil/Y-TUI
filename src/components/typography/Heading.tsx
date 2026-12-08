@@ -47,7 +47,7 @@ function track(text: string, spacing: number): string {
  * A heading in six sizes: three text sizes and three big block-font sizes.
  *
  * ```tsx
- * <Heading size="2xl">YTUI</Heading>
+ * <Heading size="2xl">Y-TUI</Heading>
  * <Heading size="md">Settings</Heading>
  * ```
  */

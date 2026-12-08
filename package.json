@@ -1,5 +1,5 @@
 {
-  "name": "@ybz/ytui",
+  "name": "@ybz/y-tui",
   "version": "0.1.0",
   "description": "React for the terminal: cards, big and small text, mouse and keyboard interaction, truecolor, themes.",
   "type": "module",

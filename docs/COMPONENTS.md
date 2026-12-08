@@ -1,6 +1,6 @@
-# YTUI components
+# Y-TUI components
 
-The reference for every component exported from `@ybz/ytui`. Each section names the component and its props type, for example `ButtonProps`.
+The reference for every component exported from `@ybz/y-tui`. Each section names the component and its props type, for example `ButtonProps`.
 
 Conventions:
 

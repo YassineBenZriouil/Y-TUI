@@ -147,7 +147,7 @@ export class Renderer {
       null,
       false,
       null,
-      'ytui',
+      'y-tui',
       onError,
       () => undefined,
       () => undefined,

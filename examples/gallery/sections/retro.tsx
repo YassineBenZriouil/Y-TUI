@@ -213,7 +213,7 @@ export function Retro(): ReactNode {
       <Panel title="Marquee" note="scrolls when it does not fit">
         <Box bg="surface" paddingX={1} flexShrink={0} alignSelf="flex-start">
           <Marquee
-            text="READY.  YTUI SYSTEM v0.1.0  ·  64K OK  ·  ALL MODULES LOADED  ·  PRESS T FOR A PHOSPHOR THEME"
+            text="READY.  Y-TUI SYSTEM v0.1.0  ·  64K OK  ·  ALL MODULES LOADED  ·  PRESS T FOR A PHOSPHOR THEME"
             width={marqueeWidth}
             color="textSecondary"
           />

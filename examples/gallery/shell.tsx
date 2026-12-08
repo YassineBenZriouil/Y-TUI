@@ -76,7 +76,7 @@ export function Header({
     return (
       <Box height={1} flexShrink={0} paddingX={2} bg="surface">
         <Text bold gradient={gradient}>
-          YTUI
+          Y-TUI
         </Text>
         <Text color="textMuted"> · component gallery</Text>
         <Spacer />
@@ -103,10 +103,10 @@ export function Header({
       borderRight={false}
     >
       <BigText size={size} gradient={gradient} flexShrink={0}>
-        YTUI
+        Y-TUI
       </BigText>
       <Box flexDirection="column" flexShrink={1} overflow="hidden">
-        <Text bold wrap="truncate">
+        <Text bold>
           React for the terminal.
         </Text>
         {/* With Bit beside it there is room for the short tagline only. */}

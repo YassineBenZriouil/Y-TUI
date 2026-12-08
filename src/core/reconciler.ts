@@ -43,7 +43,7 @@ function makeReconciler() {
     never, // HoistableRoot
     never // Resource
   >({
-    rendererPackageName: '@ybz/ytui',
+    rendererPackageName: '@ybz/y-tui',
     rendererVersion: '0.1.0',
     extraDevToolsConfig: null,
     supportsMutation: true,
@@ -64,15 +64,15 @@ function makeReconciler() {
       return parent.insideText === insideText ? parent : { insideText };
     },
     createInstance: (type, props, _root, hostContext) => {
-      if (!isElementType(type)) throw new Error(`YTUI: unknown host element <${type}>`);
+      if (!isElementType(type)) throw new Error(`Y-TUI: unknown host element <${type}>`);
       if (hostContext.insideText && type === 'ytui-box') {
-        throw new Error('YTUI: <Box> cannot be nested inside <Text>.');
+        throw new Error('Y-TUI: <Box> cannot be nested inside <Text>.');
       }
       return new ElementNode(type, propsWithoutChildren(props));
     },
     createTextInstance: (text, _root, hostContext) => {
       if (!hostContext.insideText) {
-        throw new Error(`YTUI: text strings must be rendered inside <Text>. Got "${text}".`);
+        throw new Error(`Y-TUI: text strings must be rendered inside <Text>. Got "${text}".`);
       }
       return new TextNode(text);
     },

@@ -65,7 +65,7 @@ export interface ThemeColors {
 
 export type ThemeColorToken = keyof ThemeColors;
 
-/** A YTUI theme. Extra keys are allowed for component-specific tokens. */
+/** A Y-TUI theme. Extra keys are allowed for component-specific tokens. */
 export interface Theme {
   name: string;
   mode: 'dark' | 'light';
@@ -204,7 +204,7 @@ export function resolveColor(value: ColorValue | undefined, theme: Theme): RGBA 
   const token = Object.hasOwn(colors, value) ? colors[value] : undefined;
   const parsed = parseColor(token ?? value);
   if (parsed === undefined) {
-    throw new TypeError(`YTUI: unknown colour "${value}". Use a theme token (${Object.keys(colors).join(', ')}), a hex value, rgb()/rgba() or a named colour.`);
+    throw new TypeError(`Y-TUI: unknown colour "${value}". Use a theme token (${Object.keys(colors).join(', ')}), a hex value, rgb()/rgba() or a named colour.`);
   }
   return parsed;
 }

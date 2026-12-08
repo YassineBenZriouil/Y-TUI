@@ -9,7 +9,7 @@ export default function Typography(): ReactNode {
   });
   return (
     <Box flexDirection="column" paddingX={2} paddingY={1} gap={1}>
-      <Heading size="3xl">YTUI</Heading>
+      <Heading size="3xl">Y-TUI</Heading>
       <Heading size="2xl">Big text, 2xl</Heading>
       <Box gap={4}>
         <Heading size="xl">xl block</Heading>
@@ -24,7 +24,7 @@ export default function Typography(): ReactNode {
       <Box flexDirection="column">
         <Label>Paragraph</Label>
         <Paragraph>
-          Body copy wraps across lines. Inline <Code>npm i @ybz/ytui</Code> code and keys like <Kbd keys={['Ctrl', 'K']} /> sit inside the text.
+          Body copy wraps across lines. Inline <Code>npm i @ybz/y-tui</Code> code and keys like <Kbd keys={['Ctrl', 'K']} /> sit inside the text.
         </Paragraph>
         <Caption>Caption: metadata and helper text in the muted tier.</Caption>
       </Box>

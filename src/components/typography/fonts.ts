@@ -1,5 +1,5 @@
 /**
- * YTUI's own pixel fonts for big block text. Each glyph is a list of rows;
+ * Y-TUI's own pixel fonts for big block text. Each glyph is a list of rows;
  * `#` is an inked pixel, `.` is empty. Every row of a glyph has the same width.
  * Lowercase letters are drawn with the capital glyphs.
  */

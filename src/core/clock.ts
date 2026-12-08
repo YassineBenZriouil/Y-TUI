@@ -1,5 +1,5 @@
 /**
- * The renderer-owned clock. Every YTUI timer and animation reads time and
+ * The renderer-owned clock. Every Y-TUI timer and animation reads time and
  * schedules callbacks through it, so a headless test can run on virtual time
  * that only moves when the test says so.
  */

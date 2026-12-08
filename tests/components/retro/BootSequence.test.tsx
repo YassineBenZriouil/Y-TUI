@@ -14,7 +14,7 @@ describe('BootSequence', () => {
       </BootSequence>,
       opts,
     );
-    expect(t.lastFrame()).toContain('YTUI SYSTEM v0.1.0');
+    expect(t.lastFrame()).toContain('Y-TUI SYSTEM v0.1.0');
     expect(t.lastFrame()).not.toContain('MEMORY');
     t.advance(450);
     expect(t.lastFrame()).toMatch(/MEMORY CHECK\s+\d+K$/m);
@@ -64,7 +64,7 @@ describe('BootSequence', () => {
   it('is not skippable when skippable is false', () => {
     const t = renderTest(<BootSequence skippable={false}><Text>APP</Text></BootSequence>, opts);
     t.press('x');
-    expect(t.lastFrame()).toContain('YTUI SYSTEM');
+    expect(t.lastFrame()).toContain('Y-TUI SYSTEM');
   });
 
   it('is skipped from the start under reduced motion', () => {

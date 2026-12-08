@@ -51,7 +51,7 @@ export interface BigTextProps {
 const SELF: Record<BigTextAlign, AlignSelfValue> = { left: 'flex-start', center: 'center', right: 'flex-end' };
 
 /**
- * Big multi-row text drawn with Unicode block characters from YTUI's own pixel
+ * Big multi-row text drawn with Unicode block characters from Y-TUI's own pixel
  * fonts. Wraps between words when the available width is too small.
  *
  * ```tsx

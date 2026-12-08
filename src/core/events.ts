@@ -1,7 +1,7 @@
 import type { YElement } from './dom.js';
 import type { KeyInfo, MouseButton } from './input.js';
 
-/** Base class of every YTUI event. Mirrors the DOM Event API where it makes sense. */
+/** Base class of every Y-TUI event. Mirrors the DOM Event API where it makes sense. */
 export class YEvent {
   readonly type: string;
   /** The element the event was dispatched to (null for app-level key events with nothing focused). */

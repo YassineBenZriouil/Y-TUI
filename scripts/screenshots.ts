@@ -107,7 +107,7 @@ const keepSvg = args.includes('--keep-svg');
 
 const chrome = findChrome();
 mkdirSync(outDir, { recursive: true });
-const work = mkdtempSync(join(tmpdir(), 'ytui-shots-'));
+const work = mkdtempSync(join(tmpdir(), 'y-tui-shots-'));
 
 try {
   for (const shot of SHOTS) {
@@ -122,7 +122,7 @@ try {
       if (typeof step === 'number') t.advance(step);
       else if (step.length > 0) t.press(...step);
     }
-    const svg = t.toSVG({ title: 'ytui gallery' });
+    const svg = t.toSVG({ title: 'y-tui gallery' });
     t.unmount();
 
     const svgPath = join(keepSvg ? outDir : work, `${shot.name}.svg`);

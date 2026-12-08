@@ -38,7 +38,7 @@ const SWATCHES: readonly ThemeColorToken[] = [
   'danger',
 ];
 
-const SNIPPET = `import { createTheme, ybzDark, ThemeProvider } from '@ybz/ytui';
+const SNIPPET = `import { createTheme, ybzDark, ThemeProvider } from '@ybz/y-tui';
 
 const dusk = createTheme(ybzDark, {
   colors: { bg: '#0d1024', card: '#161a38', text: '#eef0ff',

@@ -52,7 +52,7 @@ function Workspace(): ReactNode {
     <Box flexDirection="column" paddingX={2} paddingY={1} gap={1} flexGrow={1}>
       <Box alignItems="center">
         <Text bold color="text">
-          YTUI
+          Y-TUI
         </Text>
         <Text color="textMuted"> · overlays</Text>
         <Spacer />

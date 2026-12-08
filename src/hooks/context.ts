@@ -9,7 +9,7 @@ export interface TerminalSize {
   rows: number;
 }
 
-/** What a mounted YTUI app exposes to hooks. @internal */
+/** What a mounted Y-TUI app exposes to hooks. @internal */
 export interface AppInternals {
   exit(error?: unknown): void;
   readonly focus: FocusManager;
@@ -28,6 +28,6 @@ export const AppContext = createContext<AppInternals | null>(null);
 /** @internal */
 export function useAppInternals(): AppInternals {
   const app = useContext(AppContext);
-  if (app === null) throw new Error('YTUI: hooks must be used inside a tree mounted with render() or renderTest().');
+  if (app === null) throw new Error('Y-TUI: hooks must be used inside a tree mounted with render() or renderTest().');
   return app;
 }

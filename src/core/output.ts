@@ -4,7 +4,7 @@ import { OSC8_CLOSE, osc8Open } from './hyperlinks.js';
 
 const ESC = '\u001B';
 
-/** Terminal control sequences used by YTUI. */
+/** Terminal control sequences used by Y-TUI. */
 export const ansi = {
   enterAltScreen: `${ESC}[?1049h`,
   exitAltScreen: `${ESC}[?1049l`,

@@ -11,7 +11,7 @@ import { getReconciler } from './core/reconciler.js';
 import { Renderer } from './core/renderer.js';
 import { ybzDark, type Theme } from './theme/theme.js';
 
-/** The subset of a writable TTY stream YTUI uses. */
+/** The subset of a writable TTY stream Y-TUI uses. */
 export interface OutputStream {
   write(chunk: string): unknown;
   columns?: number | undefined;
@@ -21,7 +21,7 @@ export interface OutputStream {
   off(event: 'resize', listener: () => void): unknown;
 }
 
-/** The subset of a readable TTY stream YTUI uses. */
+/** The subset of a readable TTY stream Y-TUI uses. */
 export interface InputStream {
   isTTY?: boolean | undefined;
   setRawMode?: ((mode: boolean) => unknown) | undefined;

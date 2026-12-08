@@ -3,10 +3,10 @@ import { Box, Button, Code, Paragraph, ProgressBar, Sparkline, Stat, Switch, Tex
 import { useGallery } from '../context.js';
 import { Panel, PanelGrid } from '../parts.js';
 
-const SNIPPET = `$ npm install @ybz/ytui react
+const SNIPPET = `$ npm install @ybz/y-tui react
 
 import { render, Card, Button }
-  from '@ybz/ytui';
+  from '@ybz/y-tui';
 
 render(
   <Card title="Hello">
@@ -25,7 +25,7 @@ export function Overview(): ReactNode {
   return (
     <Box flexDirection="column" rowGap={1} flexShrink={0}>
       <Paragraph color="textSecondary">
-        YTUI is React for the terminal: flexbox layout, mouse and keyboard, focus, portals and themes. Everything on this
+        Y-TUI is React for the terminal: flexbox layout, mouse and keyboard, focus, portals and themes. Everything on this
         page is live. Click it, Tab through it, type into it.
       </Paragraph>
       <PanelGrid minItemWidth={18}>

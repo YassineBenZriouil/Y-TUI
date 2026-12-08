@@ -1,5 +1,5 @@
 /**
- * Pixel art for Bit, the YTUI mascot: a small retro CRT workstation.
+ * Pixel art for Bit, the Y-TUI mascot: a small retro CRT workstation.
  *
  * Art is drawn on a pixel grid and encoded two pixels per terminal cell with
  * the half blocks (U+2580, U+2584) or the full block (U+2588), so every pixel

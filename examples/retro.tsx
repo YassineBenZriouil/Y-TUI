@@ -46,7 +46,7 @@ function Desk(): ReactNode {
   return (
     <Box flexDirection="column" padding={1} rowGap={1} flexGrow={1}>
       <Box columnGap={1}>
-        <Text bold>YTUI</Text>
+        <Text bold>Y-TUI</Text>
         <Text color="textMuted">RETRO</Text>
       </Box>
       <Box columnGap={2} flexGrow={1}>
@@ -81,7 +81,7 @@ function Desk(): ReactNode {
         </Box>
       </Box>
       <Box bg="surface" paddingX={1}>
-        <Marquee text="READY.  Q TO QUIT.  NO_MOTION=1 HOLDS EVERYTHING STILL.  YTUI SYSTEM v0.1.0" width={74} color="textSecondary" />
+        <Marquee text="READY.  Q TO QUIT.  NO_MOTION=1 HOLDS EVERYTHING STILL.  Y-TUI SYSTEM v0.1.0" width={74} color="textSecondary" />
       </Box>
     </Box>
   );

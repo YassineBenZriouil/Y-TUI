@@ -149,7 +149,7 @@ function Bubble({ text, width, typing, speed, cursor, animated, color, borderCol
 }
 
 /**
- * Bit, the YTUI mascot: a tiny retro CRT workstation drawn in block glyphs.
+ * Bit, the Y-TUI mascot: a tiny retro CRT workstation drawn in block glyphs.
  * Black and white by default (every colour is a prop). Click to poke it.
  *
  * ```tsx
@@ -249,5 +249,5 @@ export function Mascot({
   );
 }
 
-/** Alias of `Mascot`: Bit, the YTUI mascot. */
+/** Alias of `Mascot`: Bit, the Y-TUI mascot. */
 export const Bit = Mascot;
