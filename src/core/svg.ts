@@ -275,7 +275,7 @@ export function bufferToSVG(buffer: CellBuffer, options: SvgOptions = {}): strin
     `<svg xmlns="http://www.w3.org/2000/svg" width="${n(width)}" height="${n(height)}" viewBox="0 0 ${n(width)} ${n(height)}" font-family="${esc(family)}" font-size="${n(fontSize)}">`,
     ...frame,
     `<g shape-rendering="crispEdges">${bgParts.join('')}</g>`,
-    `<g xml:space="preserve">${fgParts.join('')}</g>`,
+    `<g xml:space="preserve" style="white-space:pre">${fgParts.join('')}</g>`,
     '</svg>',
   ].join('\n');
 }
