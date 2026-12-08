@@ -248,7 +248,7 @@ export function bufferToSVG(buffer: CellBuffer, options: SvgOptions = {}): strin
         (deco.length > 0 ? ` text-decoration="${deco.join(' ')}"` : '') +
         opacity;
       fgParts.push(
-        `<text x="${n(geo.x)}" y="${n(geo.y + lh * 0.76)}" fill="${fg}" textLength="${n(used * cw)}" lengthAdjust="spacingAndGlyphs"${extra}>${esc(trimmed)}</text>`,
+        `<text xml:space="preserve" x="${n(geo.x)}" y="${n(geo.y + lh * 0.76)}" fill="${fg}" textLength="${n(used * cw)}" lengthAdjust="spacingAndGlyphs"${extra}>${esc(trimmed)}</text>`,
       );
       x = x2;
     }
