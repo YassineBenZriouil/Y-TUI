@@ -166,7 +166,6 @@ function ToastView(props: {
       borderStyle={theme.borderStyle}
       borderColor={colors.borderColor ?? 'borderInput'}
       bg={colors.bg ?? 'surface'}
-      backgroundClip="padding-box"
       paddingLeft={1}
       gap={1}
       alignItems="flex-start"
