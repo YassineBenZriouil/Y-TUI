@@ -56,3 +56,6 @@ export * from './components/feedback/index.js';
 export * from './components/retro/index.js';
 export * from './components/mascot/index.js';
 export * from './theme/phosphor.js';
+export { useInterval, useTimeout, useAnimation, useReducedMotion, easings } from './hooks/motion.js';
+export type { Easing, EasingName, UseAnimationOptions, Animation } from './hooks/motion.js';
+export { detectReducedMotion } from './core/clock.js';

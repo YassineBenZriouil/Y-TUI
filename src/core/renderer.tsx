@@ -5,6 +5,7 @@ import { Box } from '../primitives/Box.js';
 import { ThemeProvider } from '../theme/ThemeProvider.js';
 import { resolveColor, type Theme } from '../theme/theme.js';
 import { CellBuffer, contains as rectContains } from './buffer.js';
+import { createRealClock, type Clock } from './clock.js';
 import { pack, type ColorDepth } from './color.js';
 import { createRoot, ElementNode } from './dom.js';
 import { KeyEvent, MouseEvent, WheelEvent, type LayoutRect, type MouseEventInit, type YEvent } from './events.js';
@@ -29,6 +30,10 @@ export interface RendererOptions {
   onFrame: (buffer: CellBuffer) => void;
   /** Called when the app asks to exit (useApp().exit, Ctrl+C) or crashes. */
   onExit: (error?: unknown) => void;
+  /** Clock for timers and animations. Default: real time. */
+  clock?: Clock | undefined;
+  /** Animations jump to their end state. Default false. */
+  reducedMotion?: boolean | undefined;
 }
 
 type Handler = ((e: never) => void) | undefined;
@@ -59,6 +64,7 @@ export class Renderer {
   readonly root: ElementNode;
   readonly overlay: ElementNode;
   readonly focus: FocusManager;
+  readonly clock: Clock;
   private readonly options: RendererOptions;
   private readonly container: unknown;
   columns: number;
@@ -80,6 +86,7 @@ export class Renderer {
 
   constructor(options: RendererOptions) {
     this.options = options;
+    this.clock = options.clock ?? createRealClock();
     this.columns = options.columns;
     this.rows = options.rows;
     const owner = {
@@ -127,6 +134,8 @@ export class Renderer {
           this.sizeListeners.delete(l);
         };
       },
+      clock: this.clock,
+      reducedMotion: options.reducedMotion ?? false,
     };
     const onError = (error: unknown): void => {
       this.error ??= error;
@@ -195,6 +204,7 @@ export class Renderer {
 
   /** Free the root yoga nodes once the tree is gone. */
   private dispose(): void {
+    this.clock.dispose();
     this.root.dispose();
     this.overlay.dispose();
   }

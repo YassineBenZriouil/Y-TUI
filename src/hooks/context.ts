@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { Clock } from '../core/clock.js';
 import type { ElementNode } from '../core/dom.js';
 import type { KeyEvent } from '../core/events.js';
 import type { FocusManager } from '../core/focus.js';
@@ -16,6 +17,10 @@ export interface AppInternals {
   addInputListener(listener: (event: KeyEvent) => void, options?: { global?: boolean | undefined }): () => void;
   getSize(): TerminalSize;
   subscribeSize(listener: () => void): () => void;
+  /** The renderer-owned clock every timer and animation runs on. */
+  readonly clock: Clock;
+  /** Whether animations should jump to their end state. */
+  readonly reducedMotion: boolean;
 }
 
 export const AppContext = createContext<AppInternals | null>(null);

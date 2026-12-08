@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { useEffect, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Box, Text, render, useApp, useInput, useTerminalSize, type Instance } from '../src/index.js';
+import { useInterval, useReducedMotion } from '../src/hooks/motion.js';
 
 class FakeStdout extends EventEmitter {
   isTTY = true;
@@ -291,5 +292,41 @@ describe('terminal lifecycle', () => {
     await tick(250);
     expect(renders).toBeGreaterThan(0);
     expect(renders).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('motion on the real clock', () => {
+  function Probe({ onTick }: { onTick: () => void }): ReactNode {
+    const reduced = useReducedMotion();
+    useInterval(onTick, 2);
+    return <Text>{reduced ? 'still' : 'moving'}</Text>;
+  }
+
+  it('reads reduced motion from the environment, and the option overrides it', async () => {
+    const mount = (extra: Record<string, unknown>): FakeStdout => {
+      const stdout = new FakeStdout();
+      const proc = new FakeProcess();
+      proc.env.NO_MOTION = '1';
+      live.push(render(<Probe onTick={() => undefined} />, { stdout, stdin: new FakeStdin(), stderr: { write: () => true }, process: proc, ...extra }));
+      return stdout;
+    };
+    const fromEnv = mount({});
+    const forcedOff = mount({ reducedMotion: false });
+    await painted(fromEnv);
+    await painted(forcedOff);
+    expect(fromEnv.output).toContain('still');
+    expect(forcedOff.output).toContain('moving');
+  });
+
+  it('ticks useInterval on real time and stops after unmount', async () => {
+    let n = 0;
+    const { app, stdout } = setup(<Probe onTick={() => { n++; }} />);
+    await painted(stdout);
+    await until(() => { expect(n).toBeGreaterThan(2); });
+    app.unmount();
+    await tick(5);
+    const after = n;
+    await tick(30);
+    expect(n).toBe(after);
   });
 });

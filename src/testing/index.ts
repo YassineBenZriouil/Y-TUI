@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { ReactNode } from 'react';
 import { Attr, type Cell, type CellBuffer } from '../core/buffer.js';
+import { VirtualClock } from '../core/clock.js';
 import { DEFAULT_COLOR, toHex } from '../core/color.js';
 import type { YElement } from '../core/dom.js';
 import { InputParser, type MouseButton } from '../core/input.js';
@@ -24,6 +25,8 @@ export interface RenderTestOptions {
   fillBackground?: boolean | undefined;
   /** Treat Ctrl+C as exit (marks the instance exited). Default true. */
   exitOnCtrlC?: boolean | undefined;
+  /** Render with reduced motion (animations at their end state). Default false, whatever the environment says. */
+  reducedMotion?: boolean | undefined;
 }
 
 /** A cell with colours as hex strings (null = terminal default). */
@@ -81,7 +84,18 @@ export interface TestInstance {
   focused(): YElement | null;
   /** Run a function inside React's act() and render. */
   act(fn: () => void): void;
-  /** Wait for async work (timers, effects outside act), then render. */
+  /**
+   * Move the virtual clock forward by `ms`, firing the app's timers and
+   * animations (`useInterval`, `useTimeout`, `useAnimation`) in order, then
+   * render. App time never moves on its own in `renderTest`.
+   */
+  advance(ms: number): void;
+  /** Virtual milliseconds elapsed since the test started. */
+  now(): number;
+  /**
+   * Wait `ms` of real time for async work (promises, raw `setTimeout`s,
+   * effects outside act), advance the virtual clock by the same `ms`, then render.
+   */
   flush(ms?: number): Promise<void>;
   /** The current frame as an SVG image. */
   toSVG(options?: SvgOptions): string;
@@ -148,7 +162,10 @@ export function renderTest(element: ReactNode, options: RenderTestOptions = {}):
   let exitError: unknown;
   let pendingExit = false;
   const parser = new InputParser();
+  const clock = new VirtualClock();
   const renderer = new Renderer({
+    clock,
+    reducedMotion: options.reducedMotion ?? false,
     columns: options.columns ?? 80,
     rows: options.rows ?? 24,
     theme,
@@ -190,6 +207,15 @@ export function renderTest(element: ReactNode, options: RenderTestOptions = {}):
     runAct(() => {
       for (const ev of [...parser.feed(raw), ...parser.flush()]) renderer.dispatch(ev);
     });
+    settle();
+  };
+
+  const advance = (ms: number): void => {
+    if (!renderer.isUnmounted) {
+      clock.advance(ms, (callback) => {
+        if (!renderer.isUnmounted) runAct(callback);
+      });
+    }
     settle();
   };
 
@@ -277,10 +303,14 @@ export function renderTest(element: ReactNode, options: RenderTestOptions = {}):
       runAct(fn);
       settle();
     },
+    advance: (ms) => {
+      advance(ms);
+    },
+    now: () => clock.now(),
     flush: async (ms = 0) => {
       await new Promise((resolve) => setTimeout(resolve, ms));
       await new Promise((resolve) => setImmediate(resolve));
-      settle();
+      advance(ms);
     },
     toSVG: (svgOptions = {}) =>
       bufferToSVG(current(), {

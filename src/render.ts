@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StringDecoder } from 'node:string_decoder';
 import { format } from 'node:util';
 import type { CellBuffer } from './core/buffer.js';
+import { detectReducedMotion } from './core/clock.js';
 import { detectColorDepth, type ColorDepth } from './core/color.js';
 import { detectHyperlinks } from './core/hyperlinks.js';
 import { InputParser } from './core/input.js';
@@ -74,6 +75,13 @@ export interface RenderOptions {
    * (log/info/debug to `stdout`, warn/error to `stderr`). Default true.
    */
   patchConsole?: boolean | undefined;
+  /**
+   * Make animations jump to their end state (typewriters show the full text,
+   * cursors stop blinking, boot sequences are skipped). Default: detected
+   * from the environment, `YTUI_REDUCED_MOTION=1` or a non-empty `NO_MOTION`
+   * turn it on, `YTUI_REDUCED_MOTION=0` forces it off.
+   */
+  reducedMotion?: boolean | undefined;
 }
 
 const CONSOLE_METHODS = ['log', 'info', 'debug', 'warn', 'error'] as const;
@@ -199,6 +207,7 @@ export function render(element: ReactNode, options: RenderOptions = {}): Instanc
     colorDepth: depth,
     schedule: 'auto',
     fps: options.fps ?? 60,
+    reducedMotion: options.reducedMotion ?? detectReducedMotion(proc.env),
     onFrame: (buffer) => {
       if (restored) return;
       const diff = diffFrames(prev, buffer, depth, { hyperlinks });

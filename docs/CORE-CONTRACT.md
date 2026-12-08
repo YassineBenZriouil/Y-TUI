@@ -4,7 +4,7 @@ The frozen public API of the core (v0.1). Component authors build on this and no
 
 ## Conventions
 
-- Components live in `src/components/<group>/<Name>.tsx` (groups: `layout`, `typography`, `controls`, `overlays`, `data`, `feedback`). Every component and its props type is exported from `src/index.ts`.
+- Components live in `src/components/<group>/<Name>.tsx` (groups: `layout`, `typography`, `controls`, `overlays`, `data`, `feedback`, `retro`, `mascot`). Every component and its props type is exported from `src/index.ts`.
 - Import core APIs from relative paths inside `src/` (for example `../../primitives/Box.js`). Use the `.js` suffix (NodeNext ESM).
 - Colours: use theme tokens (`'card'`, `'textMuted'`, …), never hard-coded hex in defaults. Every colour a component paints must be overridable by a prop. Defaults follow the YBZ Design System: black and white, `danger` (#ff3b30) for errors only, no accent colours, gradients or shadows.
 - Tests go in `tests/components/<group>/<Name>.test.tsx` and use `renderTest` from `src/testing/index.js`. Never open a terminal window.
@@ -16,7 +16,7 @@ The frozen public API of the core (v0.1). Component authors build on this and no
 render(element, options?) => Instance  // { rerender(el), unmount(), waitUntilExit(): Promise<void> }
 ```
 
-Options: `stdout`, `stdin`, `stderr`, `theme` (default `ybzDark`), `exitOnCtrlC` (true), `colorDepth` (`'truecolor' | '256' | '16' | 'none'`, auto-detected from `FORCE_COLOR`, `NO_COLOR`, `COLORTERM`, `TERM_PROGRAM`, `TERM`), `mouse` (true), `altScreen` (true), `fillBackground` (true), `fps` (60), `handleProcessEvents` (true), `process`, `hyperlinks` (OSC 8 output; auto-detected, see `<Text href>`), `patchConsole` (true).
+Options: `stdout`, `stdin`, `stderr`, `theme` (default `ybzDark`), `exitOnCtrlC` (true), `colorDepth` (`'truecolor' | '256' | '16' | 'none'`, auto-detected from `FORCE_COLOR`, `NO_COLOR`, `COLORTERM`, `TERM_PROGRAM`, `TERM`), `mouse` (true), `altScreen` (true), `fillBackground` (true), `fps` (60), `handleProcessEvents` (true), `process`, `hyperlinks` (OSC 8 output; auto-detected, see `<Text href>`), `patchConsole` (true), `reducedMotion` (auto-detected: `YTUI_REDUCED_MOTION=1`/`true` on, `0`/`false` off, otherwise a non-empty `NO_MOTION` turns it on; see Motion).
 
 - Full-screen: alternate screen, raw mode, hidden cursor, SGR mouse (click, drag, any-motion hover, wheel), bracketed paste, autowrap off.
 - The terminal is restored on `unmount()`, `useApp().exit()`, Ctrl+C, render errors (printed to stderr, `waitUntilExit` rejects), `uncaughtException` / `unhandledRejection` (printed, exit code 1), `SIGINT` / `SIGTERM` / `SIGHUP` (exit 128+n) and process `exit`. Importing the package has no side effects.
@@ -92,6 +92,18 @@ Tab order: positive `tabIndex` ascending, then tree order (main tree, then overl
 | `useTerminalSize()` | `{ columns, rows }` (re-renders on resize) |
 | `useTheme()` | the nearest `Theme` |
 | `measureElement(el)` | `{ x, y, width, height }` from the last frame (not a hook) |
+| `useReducedMotion()` | `boolean`: the app was rendered with reduced motion |
+| `useInterval(cb, ms \| null)` | — (calls the latest `cb` every `ms` on the app clock; `null` pauses) |
+| `useTimeout(cb, ms \| null)` | — (calls the latest `cb` once after `ms`; `null` cancels) |
+| `useAnimation({ duration, delay?, easing?, loop?, active?, fps?, onDone? })` | `{ progress, linear, elapsed, done, restart() }` (see Motion) |
+
+## Motion
+
+Time belongs to the renderer. Every timer and animation in a component goes through the app clock (`useInterval`, `useTimeout`, `useAnimation`), never raw `setTimeout` / `setInterval` / `Date.now`, so it is deterministic under `renderTest` and its timers are cancelled when the app unmounts. `render()` uses real time (`performance.now`); `renderTest` uses a virtual clock that starts at 0 and **never moves on its own** (see `t.advance(ms)`).
+
+- `useInterval` / `useTimeout` are plain timers and ignore reduced motion (a toast's auto-dismiss still fires). When an interval drives motion (a blink, a spinner frame), check `useReducedMotion()` and pass `null`.
+- `useAnimation` derives progress from elapsed clock time, sampled `fps` times a second (default 30) and always landing exactly on the start (after `delay`) and the end of a run. `progress` is eased (`easing`: `'linear'` default, `'easeIn'`, `'easeOut'`, `'easeInOut'`, or a function; `easings` also has `steps(n)`), `linear` is not, `elapsed` is ms into the run. `loop` repeats forever (`done` stays false). `active={false}` holds it at 0, and turning it on again (or `restart()`, or changing `duration`/`delay`/`loop`) starts over. `onDone` fires once per finished run.
+- **Reduced motion** (`reducedMotion` render / `renderTest` option): `useAnimation` is at its end state from the first render (`progress` 1, `done` true, also for loops, which hold still; `onDone` fires once). Components must then show their final state: no blinking, no typing, no scrolling, no boot log. Motion must also always be skippable by the user where it delays content (see `BootSequence`).
 
 ## Theme
 
@@ -119,13 +131,15 @@ Tab order: positive `tabIndex` ascending, then tree order (main tree, then overl
 
 ## Utilities
 
-`stringWidth`, `graphemes`, `stripAnsi`, `wrapText(text, width, mode)`, `BORDERS` (glyph sets per `BorderStyle`), `parseColor`, `mix`, `gradientAt`, `detectColorDepth`, `detectHyperlinks`. Types: `FocusEventType`, `HyperlinkEnv`, `BoxProps`, `TextProps`, `LayoutProps`, `Dimension`, `BorderStyle`, `TextWrap`, `ColorValue`, `Theme`, `ThemeColors`, `YElement`, `LayoutRect`, `KeyInfo`, `MouseButton`, `RGBA`, `ColorDepth`.
+`stringWidth`, `graphemes`, `stripAnsi`, `wrapText(text, width, mode)`, `BORDERS` (glyph sets per `BorderStyle`), `parseColor`, `mix`, `gradientAt`, `detectColorDepth`, `detectHyperlinks`. `easings`, `detectReducedMotion(env)`. Types: `Easing`, `EasingName`, `UseAnimationOptions`, `Animation`, `FocusEventType`, `HyperlinkEnv`, `BoxProps`, `TextProps`, `LayoutProps`, `Dimension`, `BorderStyle`, `TextWrap`, `ColorValue`, `Theme`, `ThemeColors`, `YElement`, `LayoutRect`, `KeyInfo`, `MouseButton`, `RGBA`, `ColorDepth`.
 
 ## Testing: `@ybz/ytui/testing`
 
 ```ts
-const t = renderTest(<App />, { columns: 80, rows: 24, theme?, fillBackground?, exitOnCtrlC? });
+const t = renderTest(<App />, { columns: 80, rows: 24, theme?, fillBackground?, exitOnCtrlC?, reducedMotion? });
 ```
+
+`reducedMotion` defaults to false whatever the environment says. Time is virtual: app-clock timers only fire on `advance(ms)` (or `flush(ms)`), so animated frames are exact and repeatable (`t.advance(530)` toggles a `Cursor`). Animations sample at their `fps`, so a frame shows the last sample, not the exact `advance` time.
 
 Every interaction is synchronous: it is dispatched through the real input parser, React work is flushed (via React's `act`, development builds only; under `NODE_ENV=production` use `await t.flush()`), and a frame is painted before the call returns.
 
@@ -141,7 +155,9 @@ Every interaction is synchronous: it is dispatched through the real input parser
 | `resize(cols, rows)`, `rerender(el)`, `unmount()` | |
 | `focused()` | focused `YElement` or `null` |
 | `act(fn)` | run a state change (for example a captured setter), then render |
-| `await flush(ms?)` | wait for timers and async effects, then render |
+| `advance(ms)` | move the virtual clock forward, firing due app-clock timers in order (each in `act`, so a timer set by an effect of an earlier one still fires within the same call), then render |
+| `now()` | virtual ms since the test started |
+| `await flush(ms?)` | wait `ms` of real time for raw timers and async effects, advance the virtual clock by the same `ms`, then render |
 | `toSVG({ title?, chrome = true, fontSize = 14, padding? })` | SVG screenshot: themed window frame, true colours, bold/italic/underline, box-drawing and block glyphs drawn as vectors |
 | `exited`, `exitError` | whether `exit()` or Ctrl+C was triggered |
 
