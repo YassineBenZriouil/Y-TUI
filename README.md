@@ -6,6 +6,8 @@
 
 # Y-TUI
 
+**[ybz-y-tui.vercel.app](https://ybz-y-tui.vercel.app)**
+
 ```text
 Y-TUI SYSTEM v0.1.0
 MEMORY CHECK 65536K OK
