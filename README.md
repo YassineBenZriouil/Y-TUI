@@ -6,7 +6,7 @@
 
 # Y-TUI
 
-**[ybz-y-tui.vercel.app](https://ybz-y-tui.vercel.app)**
+**[Website](https://ybz-y-tui.vercel.app)**
 
 ```text
 Y-TUI SYSTEM v0.1.0
@@ -49,6 +49,8 @@ npm install @ybz/y-tui react
 - ESM only (`"type": "module"` or `.mjs`).
 - React 19 is a peer dependency.
 - TypeScript types are included. Use `"jsx": "react-jsx"` in `tsconfig.json`.
+
+Or follow the steps on the **[website](https://ybz-y-tui.vercel.app)**.
 
 ## `> RUN`
 
