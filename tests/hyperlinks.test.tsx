@@ -131,12 +131,12 @@ describe('<Link href>', () => {
   it('carries the href; a click without onClick does nothing; onClick still works', () => {
     const t = renderTest(
       <Box gap={2}>
-        <Link href="https://ybz.vercel.app">Site</Link>
-        <Link href="https://ybz.vercel.app/x" onClick={vi.fn()}>Other</Link>
+        <Link href="https://yassine.benzriouil.com">Site</Link>
+        <Link href="https://yassine.benzriouil.com/x" onClick={vi.fn()}>Other</Link>
       </Box>,
       { columns: 30, rows: 1 },
     );
-    expect(t.cell(0, 0)?.href).toBe('https://ybz.vercel.app');
+    expect(t.cell(0, 0)?.href).toBe('https://yassine.benzriouil.com');
     t.click(0, 0);
     t.press('enter');
     expect(t.exited).toBe(false);

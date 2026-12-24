@@ -78,7 +78,7 @@ Scoping works by registration order. `focus.ts` hands out one monotonic `stamp()
 - **Verification:** never open a terminal or a window to verify anything, and do not run `npm run example -- <name>` without `--svg` yourself.
   - Use `renderTest` assertions or `toSVG`.
   - For an image, rasterize the SVG headlessly with Playwright's chromium headless shell (installed under `~/Library/Caches/ms-playwright`). Never use a headed browser.
-- **No GitHub links:** do not add repo or GitHub links in any UI, example or gallery. Credit links go to https://ybz.vercel.app only.
+- **No GitHub links:** do not add repo or GitHub links in any UI, example or gallery. Credit links go to https://yassine.benzriouil.com only.
 
 ## Known limitations
 

@@ -6,7 +6,7 @@
 
 # Y-TUI
 
-**[Website](https://ybz-y-tui.vercel.app)**
+**[Website](https://y-tui.benzriouil.com)**
 
 ```text
 Y-TUI SYSTEM v0.1.0
@@ -50,7 +50,7 @@ npm install @ybz/y-tui react
 - React 19 is a peer dependency.
 - TypeScript types are included. Use `"jsx": "react-jsx"` in `tsconfig.json`.
 
-Or follow the steps on the **[website](https://ybz-y-tui.vercel.app)**.
+Or follow the steps on the **[website](https://y-tui.benzriouil.com)**.
 
 ## `> RUN`
 
@@ -325,7 +325,7 @@ function Shortcuts({ openPalette }: { openPalette: () => void }) {
 - `trapFocus` on a `Box` keeps Tab inside it. While a trap is open, `useInput` handlers behind it are muted, which is what `Modal` relies on. Pass `{ global: true }` to keep a handler active anyway.
 - `useTerminalSize()` re-renders on resize, and `measureElement(ref.current)` returns a box's last layout.
 
-**Hyperlinks.** `<Text href="https://ybz.vercel.app">` and `<Link href>` write OSC 8 links. The terminal opens them on Cmd+click or Ctrl+click. Links are only written where the terminal supports them (iTerm2, WezTerm, VS Code, Ghostty, kitty, Alacritty, Windows Terminal and others). `FORCE_HYPERLINK=1` or `0` overrides the check.
+**Hyperlinks.** `<Text href="https://yassine.benzriouil.com">` and `<Link href>` write OSC 8 links. The terminal opens them on Cmd+click or Ctrl+click. Links are only written where the terminal supports them (iTerm2, WezTerm, VS Code, Ghostty, kitty, Alacritty, Windows Terminal and others). `FORCE_HYPERLINK=1` or `0` overrides the check.
 
 **Console capture.** While the app runs, `console.log`, `info`, `debug`, `warn` and `error` are captured, so they don't break the screen. The output is printed after the terminal is restored. Turn this off with `render(el, { patchConsole: false })`.
 
@@ -423,7 +423,7 @@ The frozen core API is documented in [docs/CORE-CONTRACT.md](docs/CORE-CONTRACT.
 
 ## `> CREDITS`
 
-Made by [ybz.vercel.app](https://ybz.vercel.app).
+Made by [yassine.benzriouil.com](https://yassine.benzriouil.com).
 
 ## `> LICENSE`
 

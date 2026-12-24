@@ -18,7 +18,7 @@ import { StatusLine, statusLineWidth } from './personality.js';
 import { DUSK_GRADIENT, THEME_IDS, THEME_LABELS, nextTheme, type ThemeId } from './themes.js';
 
 export const NAV_ID = 'gallery-nav';
-export const SITE = 'ybz.vercel.app';
+export const SITE = 'yassine.benzriouil.com';
 export const SITE_URL = `https://${SITE}`;
 
 export interface NavItem {
