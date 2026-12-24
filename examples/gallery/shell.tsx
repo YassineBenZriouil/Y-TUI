@@ -18,8 +18,9 @@ import { StatusLine, statusLineWidth } from './personality.js';
 import { DUSK_GRADIENT, THEME_IDS, THEME_LABELS, nextTheme, type ThemeId } from './themes.js';
 
 export const NAV_ID = 'gallery-nav';
-export const SITE = 'yassine.benzriouil.com';
-export const SITE_URL = `https://${SITE}`;
+/** The credit as shown: the short address, so every key hint fits the footer at 120 columns. It redirects to SITE_URL. */
+export const SITE = 'benzriouil.com';
+export const SITE_URL = 'https://yassine.benzriouil.com';
 
 export interface NavItem {
   label: string;
